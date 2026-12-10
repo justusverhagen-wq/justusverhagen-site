@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hall Reverb Reducer by Justus Verhagen</title>
+<title>Hall Reverb Reducer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -34,6 +34,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-within{
 .primary:hover{background:#7a1426}
 .btn{display:inline-flex;align-items:center}
 .btn input{position:absolute;opacity:0;width:1px;height:1px}
+.openrow{display:flex;flex-wrap:wrap;gap:8px}
+.ahead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;font-size:14px;color:#e8cfc9;margin-bottom:6px}
+.ahead #atitle{font-weight:600;color:#fff}
+.album{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px;max-height:176px;overflow:auto}
+.album button{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;background:transparent;color:#f7e9e4;border-color:#9a4452;font-weight:500;padding:0 12px}
+.album button[aria-current=true]{background:#f7e9e4;color:var(--vel);border-color:#f7e9e4}
+.album .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.album .n,.album .d{font-variant-numeric:tabular-nums;white-space:nowrap;opacity:.8;font-size:14px}
 .disp{background:var(--vel);color:#f7e9e4;padding-top:18px;padding-bottom:18px}
 .disp .wrap{display:grid;gap:12px}
 .wvbox{position:relative;height:72px;border-radius:6px;background:var(--vel2);cursor:pointer;touch-action:none}
@@ -78,22 +86,49 @@ select{font:16px Inter,sans-serif;min-height:44px;border:1px solid var(--line);b
 .how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
 .how p{margin:0 0 10px;font-size:15px}
 .how h3{font:700 16px/1.3 Archivo,sans-serif;margin:0 0 6px}
+#hall .wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
+.hfig{position:relative;height:360px;border-radius:8px;background:#2a0710;overflow:hidden}
+.hfig svg{position:absolute;inset:0;width:100%;height:100%}
+.hfig svg text{font:13px Inter,sans-serif;fill:#e8cfc9}
+.rhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:22px 0 8px}
+.rhead h3{font:700 18px/1.2 Archivo,Inter,sans-serif;margin:0}
+.mini{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.mini button{border:0;border-radius:0;min-height:36px;font-size:14px;padding:0 12px}
+.mini button[aria-pressed=true]{background:var(--vel);color:#fff}
+.rfig{height:240px}
+.rfig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;font-size:13px;color:var(--mut)}
+.chips span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.chips #rinfo{white-space:normal}
+.chips i{display:inline-block;width:18px;height:3px;border-radius:2px}
+.verdict{font:700 22px/1.25 Archivo,Inter,sans-serif;margin:0 0 6px;text-wrap:balance}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--mut);font-size:13px}
+th:first-child,td:first-child{text-align:left}
+td.est{color:var(--mut)}
+.estrow td{color:var(--mut);font-style:italic}
+#htab th:nth-child(2){text-align:left}
+td.basis{text-align:left;white-space:normal;font-size:13px;color:var(--mut)}
+.fmtrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:6px 0 8px}
+.fmtrow label{display:grid;gap:4px;font-weight:600;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
 kbd{font:600 13px Inter,sans-serif;border:1px solid var(--line);border-radius:4px;padding:1px 6px}
 .drop{outline:3px dashed var(--gold);outline-offset:-10px}
-@media(max-width:980px){.cols,.how{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cols .pan:last-child{grid-column:1/-1}}
-@media(max-width:700px){.top{grid-template-columns:minmax(0,1fr)}.filebox{justify-content:flex-start}.screen{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:auto minmax(0,1fr);grid-template-rows:none;align-items:center}.screen{height:auto}#hmbox{height:240px}.side .fig{height:130px}.cols,.how{grid-template-columns:minmax(0,1fr)}.time{margin-left:0}.seg button{min-width:0;padding:0 12px}}
+@media(max-width:980px){#hall .wrap{grid-template-columns:minmax(0,1fr)}.cols,.how{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cols .pan:last-child{grid-column:1/-1}}
+@media(max-width:700px){.top{grid-template-columns:minmax(0,1fr)}.filebox{justify-content:flex-start}.screen{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:auto minmax(0,1fr);grid-template-rows:none;align-items:center}.screen{height:auto}#hmbox{height:240px}.side .fig{height:130px}.cols,.how{grid-template-columns:minmax(0,1fr)}.time{margin-left:0}.hfig{height:280px}th,td{padding:6px 3px;font-size:13px}.seg button{min-width:0;padding:0 12px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header class="band"><div class="wrap top">
   <div>
-    <h1>Hall Reverb Reducer by Justus Verhagen</h1>
+    <h1>Hall Reverb Reducer</h1>
     <p class="lede">Takes some of the recorded hall out of the front pair before your Lexicon puts its own hall around you. Late reverberation is estimated from the decay of the recording itself and pulled down by a capped amount, so the direct sound is left alone.</p>
   </div>
   <div class="filebox">
     <div><div class="fname" id="fname">Demo: synthetic hall, 2.2 s</div><div class="fmeta" id="fmeta">Built-in example · 48 kHz</div></div>
-    <label class="btn primary" for="file">Open FLAC or WAV<input type="file" id="file" accept="audio/*,.flac,.wav,.aif,.aiff"></label>
+    <div class="openrow"><label class="btn primary" for="file">Open tracks<input type="file" id="file" multiple accept="audio/*,.flac,.wav,.aif,.aiff"></label><label class="btn" for="dir">Open folder<input type="file" id="dir" webkitdirectory directory multiple></label></div>
   </div>
 </div></header>
 
@@ -116,6 +151,7 @@ kbd{font:600 13px Inter,sans-serif;border:1px solid var(--line);border-radius:4p
     <button id="unloop" hidden>Clear loop</button>
     <span class="time" id="time">0:00.0 / 0:00</span>
   </div>
+  <div id="albumbox" hidden><div class="ahead"><span id="atitle"></span><span id="astat"></span></div><ol class="album" id="album"></ol></div>
 </div></section>
 
 <main class="band"><div class="wrap cols">
@@ -124,8 +160,7 @@ kbd{font:600 13px Inter,sans-serif;border:1px solid var(--line);border-radius:4p
     <div class="presets" id="presets"></div>
     <div id="g1"></div>
     <h2 style="margin-top:22px">Export</h2>
-    <label class="ctl" for="fmt" style="display:block"><span style="font-weight:600;font-size:15px">Format</span>
-      <select id="fmt"><option value="24">WAV 24-bit, dithered</option><option value="f">WAV 32-bit float</option></select></label>
+    <div class="fmtrow"><label for="xsr">Sample rate<select id="xsr"><option value="44100">44.1 kHz</option><option value="48000" selected>48 kHz</option><option value="96000">96 kHz</option></select></label><label for="xbits">Resolution<select id="xbits"><option value="16">16-bit</option><option value="24" selected>24-bit</option><option value="32">32-bit float</option></select></label></div>
     <label class="chk"><input type="checkbox" id="xmatch" checked> Match original loudness (peak-safe)</label><br>
     <label class="chk"><input type="checkbox" id="xrem"> Also export the removed reverb</label>
     <div><button class="primary" id="export">Process whole file &amp; save</button></div>
@@ -145,6 +180,40 @@ kbd{font:600 13px Inter,sans-serif;border:1px solid var(--line);border-radius:4p
     <button id="reest">Re-estimate from recording</button>
   </section>
 </div></main>
+
+<section class="band" id="hall" style="border-top:1px solid var(--line)"><div class="wrap">
+  <div>
+    <h2 style="font-size:28px;line-height:1.1;margin-bottom:6px">Hall fingerprint</h2>
+    <p class="lede" style="margin-bottom:14px">Every clean stop in the music is a small interrupted-noise measurement of the hall. Averaged together they give its energy decay per octave, the same curve you would get by backward-integrating the real impulse response.</p>
+    <div class="hfig" id="hfig"><svg id="hsvg" role="img" aria-label="Averaged decay curves per octave band"></svg></div>
+    <div class="chips" id="chips"></div>
+    <div class="rhead"><h3 id="rtitle">Synthetic RIR</h3><div class="mini" role="group" aria-label="RIR scale"><button id="rlin" aria-pressed="false">Linear</button><button id="rdb" aria-pressed="true">dB</button><button id="rerl" aria-pressed="false">First 150 ms</button></div></div>
+    <div class="hfig rfig"><canvas id="rcv" aria-label="Synthetic impulse response, left and right channels"></canvas></div>
+    <div class="chips"><span><i style="background:#f2a7b4"></i>Left</span><span><i style="background:#e8b44c"></i>Right</span><span id="rinfo"></span></div>
+  </div>
+  <div>
+    <p class="verdict" id="verdict">Measuring…</p>
+    <p class="note" id="hsrc" style="margin-top:0"></p>
+    <div class="scroll"><table id="htab"><thead><tr><th>Band</th><th>Basis</th><th>RT early</th><th>RT late</th><th>D/R</th><th>L/R coh.</th></tr></thead><tbody></tbody></table></div>
+    <p class="note">Each band blends clean stops with decay segments (any linear decay, even under other music), weighted by how many it has. ¹ includes shorter 10–15 dB decays because clean stops were scarce. ² no usable stops, segments only. Italic rows had no data and are estimated from the nearest measured band: air absorption going up in frequency, a typical bass ratio of about 1.1 going down.</p>
+    <div class="row">
+      <label class="btn" for="addf">Add tracks from the same hall<input type="file" id="addf" multiple accept="audio/*,.flac,.wav,.aif,.aiff"></label>
+      <button id="happly">Use early RTs in the reducer</button>
+    </div>
+    <h2 style="margin-top:22px">Synthetic hall RIR</h2>
+    <p class="note" style="margin-top:0">Stereo noise shaped to these decays and this L/R coherence. The tail is faithful; the initial gap and early reflections are synthetic, since a recording can't reveal the real ones.</p>
+    <label class="chk"><input type="checkbox" id="hdirect"> Include a direct-sound spike at the measured D/R</label><br>
+    <label class="chk"><input type="checkbox" id="her" checked> Synthetic early reflections</label>
+    <div class="ctl" style="margin-top:6px"><label for="hgap"><span>Reflection-free initial gap</span><output id="ogap">20 ms</output></label><input type="range" id="hgap" min="0" max="60" step="1" value="20"><p>Silence between the direct sound (time 0) and the first reflection. Good concert halls sit around 15 to 30 ms.</p></div>
+    <div class="fmtrow"><label for="rsr">Sample rate<select id="rsr"><option value="44100">44.1 kHz</option><option value="48000" selected>48 kHz</option><option value="96000">96 kHz</option></select></label><label for="rbits">Resolution<select id="rbits"><option value="16">16-bit</option><option value="24">24-bit</option><option value="32" selected>32-bit float</option></select></label></div>
+    <div class="row" style="margin-top:4px">
+      <button id="hplay">▶ Play RIR</button>
+      <button class="primary" id="hsave">Save RIR</button>
+    </div>
+    <div class="bar"><i id="hbar"></i></div>
+    <div class="status" id="hstat" role="status"></div>
+  </div>
+</div></section>
 
 <section class="band" style="border-top:1px solid var(--line)"><div class="wrap how">
   <div><h3>What it removes</h3><p>Each spectral slice is compared with what the hall would still be ringing from 50 ms ago, given its decay time. Energy that is explained by that decay is late reverb and is attenuated; new notes and attacks are not. Early reflections, which carry instrument body and position, are left in.</p></div>
@@ -408,6 +477,274 @@ function drEstimateRT(L, R, sr, onProgress) {
 if (typeof module !== 'undefined' && module.exports) module.exports = { DereverbCore: DereverbCore, drProcessBuffers: drProcessBuffers, drEstimateRT: drEstimateRT, DR_DEFAULTS: DR_DEFAULTS };
 
 </script>
+<script id="hallsrc">
+/* ===== Hall fingerprint: ensemble-averaged decays after clean stops, and a statistical RIR ===== */
+function drHallAnalyse(L, R, sr, onProg) {
+  var hop = Math.round(sr * 0.005), N = 1024; while (N < 4 * hop) N <<= 1;
+  var K = (N >> 1) + 1, fft = drMakeFFT(N), dt = hop / sr;
+  var nb = DR_BANDS.length, n, k, b, i, j;
+  var win = new Float64Array(N); for (n = 0; n < N; n++) win[n] = 0.5 - 0.5 * Math.cos(2 * Math.PI * n / N);
+  var nFr = Math.max(0, Math.floor((L.length - N) / hop) + 1);
+  var EL = [], ER = [], CR = [], CI = [];
+  for (b = 0; b < nb; b++) { EL.push(new Float32Array(nFr)); ER.push(new Float32Array(nFr)); CR.push(new Float32Array(nFr)); CI.push(new Float32Array(nFr)); }
+  var bandOf = new Int8Array(K);
+  for (k = 0; k < K; k++) { var f = k * sr / N; bandOf[k] = -1; for (b = 0; b < nb; b++) if (f >= DR_BANDS[b] / Math.SQRT2 && f < DR_BANDS[b] * Math.SQRT2) bandOf[k] = b; }
+  var re = new Float64Array(N), im = new Float64Array(N), aL = new Float64Array(nb), aR = new Float64Array(nb), aCr = new Float64Array(nb), aCi = new Float64Array(nb);
+  for (var fr = 0; fr < nFr; fr++) {
+    var off = fr * hop;
+    for (n = 0; n < N; n++) { re[n] = L[off + n] * win[n]; im[n] = R[off + n] * win[n]; }
+    fft(re, im); aL.fill(0); aR.fill(0); aCr.fill(0); aCi.fill(0);
+    for (k = 1; k < K - 1; k++) {
+      b = bandOf[k]; if (b < 0) continue;
+      var Zr = re[k], Zi = im[k], Wr = re[N - k], Wi = im[N - k];
+      var lr = 0.5 * (Zr + Wr), li = 0.5 * (Zi - Wi), rr = 0.5 * (Zi + Wi), ri = -0.5 * (Zr - Wr);
+      aL[b] += lr * lr + li * li; aR[b] += rr * rr + ri * ri; aCr[b] += lr * rr + li * ri; aCi[b] += li * rr - lr * ri;
+    }
+    for (b = 0; b < nb; b++) { EL[b][fr] = aL[b]; ER[b][fr] = aR[b]; CR[b][fr] = aCr[b]; CI[b][fr] = aCi[b]; }
+    if (onProg && (fr & 4095) === 0) onProg(0.8 * fr / nFr);
+  }
+  var out = [], m = Math.round(0.1 / dt), d120 = Math.round(0.15 / dt), maxLen = Math.round(4 / dt), j08 = Math.round(0.08 / dt);
+  for (b = 0; b < nb; b++) {
+    var e = new Float32Array(nFr);
+    for (n = 0; n < nFr; n++) e[n] = 10 * Math.log10(EL[b][n] + ER[b][n] + 1e-20);
+    var srt = Array.prototype.slice.call(e).sort(function (x, y) { return x - y; });
+    var fl = srt[Math.floor(srt.length * 0.05)] || -200;
+    var ev = [];
+    n = m;
+    while (n < nFr - d120 - 2) {
+      var v0 = e[n], ok = v0 >= fl + 30;
+      if (ok) for (i = n - m; i <= n + 2; i++) if (e[i] > v0 + 0.01 || e[i] < v0 - 6 && i < n) { ok = false; break; }
+      if (ok) { var mn = v0; for (i = n + 1; i <= n + d120; i++) mn = Math.min(mn, e[i]); ok = mn <= v0 - 6; }
+      if (ok) {
+        var runMin = v0;
+        for (j = 1; n + j < nFr && j < maxLen; j++) { var v = e[n + j]; if (v > runMin + 5 || v < fl + 6) break; if (v < runMin) runMin = v; }
+        if (j * dt >= 0.25 && v0 - runMin >= 10) { ev.push([n, j, v0 - runMin]); n += j; continue; }
+      }
+      n++;
+    }
+    var maxJ = 0; for (i = 0; i < ev.length; i++) maxJ = Math.max(maxJ, ev[i][1]);
+    var sum = new Float64Array(maxJ), cnt = new Int32Array(maxJ), sum2 = new Float64Array(maxJ), cnt2 = new Int32Array(maxJ), nS = 0, nL = 0, sL = 0, sR = 0, sCr = 0, sCi = 0;
+    for (i = 0; i < ev.length; i++) {
+      var s0 = ev[i][0], ln = ev[i][1], strict = ev[i][2] >= 15, A = strict ? sum : sum2, C = strict ? cnt : cnt2;
+      if (strict) nS++; else nL++;
+      for (j = 0; j < ln; j++) { A[j] += Math.pow(10, (e[s0 + j] - e[s0]) / 10); C[j]++; }
+      for (j = j08; j < ln; j++) { sL += EL[b][s0 + j]; sR += ER[b][s0 + j]; sCr += CR[b][s0 + j]; sCi += CI[b][s0 + j]; }
+    }
+    out.push({ band: DR_BANDS[b], dt: dt, events: nS, sum: sum, cnt: cnt, events2: nL, sum2: sum2, cnt2: cnt2, sL: sL, sR: sR, sCr: sCr, sCi: sCi, seg: drSegmentRTs(e, dt, fl) });
+  }
+  if (onProg) onProg(1);
+  return out;
+}
+
+/* Decay-rate candidates from any clean linear decay segment (no stop needed), as in the reducer's estimator. */
+function drSegmentRTs(e0, dt, fl) {
+  var n = e0.length, e = new Float32Array(n), i, j, acc = 0, K = 5;
+  for (i = 0; i < n; i++) { acc += e0[i]; if (i >= K) acc -= e0[i - K]; e[i] = acc / Math.min(i + 1, K); }
+  var srt = Array.prototype.slice.call(e).sort(function (x, y) { return x - y; }), peak = srt[Math.floor(n * 0.99)] || 0, cand = [];
+  [0.3, 0.6, 1.2].forEach(function (wl) {
+    var W = Math.round(wl / dt), st = Math.max(1, W >> 2), hW = W >> 1;
+    for (var s = K; s + W < n; s += st) {
+      if (e[s] < fl + 25 || e[s] < peak - 50 || e[s + W - 1] < fl + 8) continue;
+      var sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0;
+      for (j = 0; j < W; j++) { var y = e[s + j]; sx += j; sy += y; sxx += j * j; sxy += j * y; syy += y * y; }
+      var den = W * sxx - sx * sx, sl = (W * sxy - sx * sy) / den;
+      if (sl >= 0 || -sl * (W - 1) < 6) continue;
+      var vy = W * syy - sy * sy; if (vy <= 0 || (W * sxy - sx * sy) * (W * sxy - sx * sy) / (den * vy) < 0.94) continue;
+      var m1 = 0, m2 = 0, c1 = 0, c2 = 0, v1 = 0, mx = (hW - 1) / 2;
+      for (j = 0; j < hW; j++) { m1 += e[s + j]; m2 += e[s + hW + j]; } m1 /= hW; m2 /= hW;
+      for (j = 0; j < hW; j++) { var dx = j - mx; v1 += dx * dx; c1 += dx * (e[s + j] - m1); c2 += dx * (e[s + hW + j] - m2); }
+      var a1 = c1 / v1, a2 = c2 / v1;
+      if (a1 >= 0 || a2 >= 0 || a1 / a2 > 1.35 || a2 / a1 > 1.35) continue;
+      var rt = -60 / (sl / dt); if (rt > 0.15 && rt < 10) cand.push(rt);
+    }
+  });
+  return Float32Array.from(cand);
+}
+
+/* Merge raw decay statistics from one or more tracks recorded in the same hall, then fit. */
+function drHallFit(raws) {
+  var nb = DR_BANDS.length, out = [], b, j, dt = raws[0][0].dt;
+  for (b = 0; b < nb; b++) {
+    var maxJ = 0, evs = 0, ev2 = 0, sL = 0, sR = 0, sCr = 0, sCi = 0, segs = [];
+    raws.forEach(function (r) { var q = r[b]; evs += q.events; ev2 += q.events2 || 0; sL += q.sL; sR += q.sR; sCr += q.sCr; sCi += q.sCi; if (q.seg) for (var u = 0; u < q.seg.length; u++) segs.push(q.seg[u]); });
+    var useLoose = evs < 8 && ev2 > 0;
+    raws.forEach(function (r) { maxJ = Math.max(maxJ, r[b].sum.length, useLoose && r[b].sum2 ? r[b].sum2.length : 0); });
+    var sum = new Float64Array(maxJ), cnt = new Float64Array(maxJ);
+    raws.forEach(function (r) { var q = r[b]; for (j = 0; j < q.sum.length; j++) { sum[j] += q.sum[j]; cnt[j] += q.cnt[j]; }
+      if (useLoose && q.sum2) for (j = 0; j < q.sum2.length; j++) { sum[j] += q.sum2[j]; cnt[j] += q.cnt2[j]; } });
+    var loose = useLoose ? ev2 : 0; evs += loose;
+    segs.sort(function (x, y) { return x - y; });
+    var need = Math.max(3, Math.ceil(evs * 0.25)), Jv = 0;
+    while (Jv < maxJ && cnt[Jv] >= need) Jv++;
+    var curve = new Float32Array(Jv); for (j = 0; j < Jv; j++) curve[j] = 10 * Math.log10(sum[j] / cnt[j]);
+    var res = { band: DR_BANDS[b], events: evs, loose: loose, nseg: segs.length, rtSeg: segs.length >= 5 ? segs[Math.floor(segs.length / 2)] : null, dt: dt, curve: curve, ok: false };
+    if (evs >= 3 && Jv * dt > 0.3) drFitBand(res, dt);
+    res.coh = sL > 0 && sR > 0 ? Math.min(1, Math.sqrt(sCr * sCr + sCi * sCi) / Math.sqrt(sL * sR)) : null;
+    res.bal = sL > 0 && sR > 0 ? 10 * Math.log10(sL / sR) : 0;
+    out.push(res);
+  }
+  // pooled curve across bands decides whether the hall shows a coupled-space (two-slope) decay
+  var PJ = 0; out.forEach(function (r) { if (r.events >= 3) PJ = Math.max(PJ, r.curve.length); });
+  var totW = 0; out.forEach(function (r) { if (r.events >= 3 && r.curve.length) totW += r.events; });
+  var pooledA = [], pj;
+  for (pj = 0; pj < PJ; pj++) { var ss = 0, ww = 0; out.forEach(function (r) { if (r.events >= 3 && pj < r.curve.length) { ss += r.events * Math.pow(10, r.curve[pj] / 10); ww += r.events; } }); if (ww < 0.4 * totW) break; pooledA.push(10 * Math.log10(ss / ww)); }
+  var pooled = Float32Array.from(pooledA); PJ = pooled.length;
+  var P = { curve: pooled, events: out.reduce(function (a, r) { return a + r.events; }, 0) };
+  if (PJ * dt > 0.3) drFitBand(P, dt);
+  var globalTwo = !!(P.ok && P.cand2), ratio = globalTwo ? P.cand2.rt2 / P.cand2.rt1 : 1, off = globalTwo ? P.cand2.a2 - P.cand2.a1 : 0;
+  out.forEach(function (r) {
+    if (!r.ok) return;
+    r.two = false;
+    if (globalTwo) {
+      r.two = true;
+      if (r.cand2 && r.cand2.rt2 / r.cand2.rt1 > 1.3) { r.rt1 = r.cand2.rt1; r.a1 = r.cand2.a1; r.rt2 = r.cand2.rt2; r.a2 = r.cand2.a2; }
+      else { r.rt1 = r.rt1 * P.cand2.rt1 / P.rt1; r.rt2 = r.rt1 * ratio; r.a1 = P.cand2.a1; r.a2 = r.a1 + off; }
+      r.rt2 = Math.min(10, r.rt2);
+    }
+  });
+  // blend stop-based and segment-based decay times, weighted by evidence; keep the early/late ratio
+  var a1d = P.ok ? (globalTwo ? P.cand2.a1 : P.a1) : 0;
+  out.forEach(function (r) {
+    var ws = r.ok ? r.events : 0, wg = r.rtSeg ? Math.min(r.nseg, 60) / 6 : 0;
+    if (ws && wg) { var old = r.rt1; r.rt1 = (ws * r.rt1 + wg * r.rtSeg) / (ws + wg); if (r.two) r.rt2 *= r.rt1 / old; r.src = 'blend'; }
+    else if (ws) r.src = 'stops';
+    else if (wg) { r.ok = true; r.src = 'seg'; r.rt1 = r.rtSeg; r.a1 = a1d; r.drr = null; if (globalTwo) { r.two = true; r.rt2 = Math.min(10, r.rt1 * ratio); r.a2 = r.a1 + off; } }
+  });
+  // physics for bands with no evidence at all: air absorption upward, typical bass ratio downward, log interpolation between
+  var AIR = [0.36, 1.0, 1.9, 3.7, 9.7, 32.8, 117], BASS = [1.15, 1.07, 1, 1, 1, 1, 1], C4 = 4 * 343 / 55.3;
+  var meas = out.map(function (r) { return r.ok ? r.rt1 : null; });
+  out.forEach(function (r, i) {
+    if (r.ok) return;
+    var lo = -1, hi = -1, k;
+    for (k = i - 1; k >= 0; k--) if (meas[k] != null) { lo = k; break; }
+    for (k = i + 1; k < nb; k++) if (meas[k] != null) { hi = k; break; }
+    if (lo < 0 && hi < 0) return;
+    if (lo >= 0 && hi >= 0) { var tt = Math.log(DR_BANDS[i] / DR_BANDS[lo]) / Math.log(DR_BANDS[hi] / DR_BANDS[lo]); r.rt1 = Math.exp(Math.log(meas[lo]) * (1 - tt) + Math.log(meas[hi]) * tt); r.src = 'interp'; }
+    else {
+      // extrapolate from the nearest measured band: air absorption (Sabine, independent of volume) plus a typical bass rise
+      var f = lo >= 0 ? lo : hi, inv = 1 / meas[f] + C4 * (AIR[i] - AIR[f]) / 4343;
+      r.rt1 = (inv > 0.08 ? 1 / inv : 12.5) * BASS[i] / BASS[f];
+      r.src = i > f ? 'air' : (BASS[i] !== BASS[f] ? 'bass' : 'extrap'); r.from = DR_BANDS[f];
+    }
+    r.ok = true; r.est = true; r.a1 = a1d; r.drr = null;
+    if (globalTwo) { r.two = true; r.rt2 = Math.min(10, r.rt1 * ratio); r.a2 = r.a1 + off; }
+  });
+  out.forEach(function (r) { if (r.ok) { r.rt1 = Math.min(8, Math.max(0.2, r.rt1)); if (r.two) r.rt2 = Math.max(r.rt1 * 1.2, r.rt2); } });
+  out.pooled = P; out.globalTwo = globalTwo;
+  return out;
+}
+
+function drFitBand(res, dt) {
+  var curve = res.curve, Jv = curve.length, j, j0 = Math.round(0.05 / dt), ts = [], ys = [];
+  for (j = j0; j < Jv; j++) { ts.push(j * dt); ys.push(curve[j]); }
+  var fit = drFitLine(ts, ys, 0, ts.length), best = null, minSeg = Math.max(8, Math.round(0.3 / dt));
+  for (var kk = Math.max(8, Math.round(0.15 / dt)); kk <= ts.length - minSeg; kk++) {
+    var f1 = drFitLine(ts, ys, 0, kk), f2 = drFitLine(ts, ys, kk, ts.length);
+    if (!best || f1.sse + f2.sse < best.sse) best = { sse: f1.sse + f2.sse, f1: f1, f2: f2 };
+  }
+  if (fit.s >= 0) return;
+  res.ok = true; res.a1 = fit.a; res.s1 = fit.s; res.rt1 = -60 / fit.s;
+  if (best && best.sse < 0.45 * fit.sse && best.f1.s < 0 && best.f2.s < 0 && best.f2.s > 0.7 * best.f1.s && best.f2.a < best.f1.a && (best.f2.y0 - best.f2.y1) > 4 && fit.sse / ts.length > 0.3)
+    res.cand2 = { a1: best.f1.a, rt1: -60 / best.f1.s, a2: best.f2.a, rt2: -60 / best.f2.s };
+  var A = res.cand2 ? res.cand2.a1 : fit.a, rf = Math.pow(10, A / 10);
+  res.drr = A < -0.3 ? Math.max(-20, Math.min(20, 10 * Math.log10((1 - Math.min(rf, 0.999)) / rf))) : null;
+}
+
+function drFitLine(t, y, a, b) {
+  var n = b - a, sx = 0, sy = 0, sxx = 0, sxy = 0, i;
+  for (i = a; i < b; i++) { sx += t[i]; sy += y[i]; sxx += t[i] * t[i]; sxy += t[i] * y[i]; }
+  var den = n * sxx - sx * sx, s = den ? (n * sxy - sx * sy) / den : 0, ic = (sy - s * sx) / n, sse = 0;
+  for (i = a; i < b; i++) { var d = y[i] - (ic + s * t[i]); sse += d * d; }
+  return { a: ic, s: s, sse: sse, y0: ic + s * t[a], y1: ic + s * t[b - 1] };
+}
+
+/* bands: [{rt1, rt2?, a1, a2?, coh, bal}] per DR_BANDS entry; returns {L, R} */
+function drSynthRIR(bands, sr, opt) {
+  var nb = bands.length, b, i, k, LN = Math.LN10 / 10;
+  var mod = bands.map(function (q) {
+    var k1 = LN * 60 / q.rt1, E1 = 1, k2 = 0, E2 = 0;
+    if (q.rt2) { k2 = LN * 60 / q.rt2; E2 = Math.pow(10, (q.a2 - q.a1) / 10); }
+    var p0 = E1 * k1 + E2 * k2;
+    return { k1: k1, E1: E1, k2: k2, E2: E2, p0: p0, rho: q.coh == null ? 0.25 : Math.max(0, Math.min(0.98, q.coh)), bal: q.bal || 0 };
+  });
+  var T = 0.5;
+  for (b = 0; b < nb; b++) {
+    var mq = mod[b], tt = 0;
+    for (tt = 0; tt < 12; tt += 0.01) { var p = mq.E1 * mq.k1 * Math.exp(-mq.k1 * tt) + mq.E2 * mq.k2 * Math.exp(-mq.k2 * tt); if (p / mq.p0 < 1e-7) break; }
+    T = Math.max(T, tt);
+  }
+  T = Math.min(opt.maxLen || 10, T);
+  // timeline: direct sound (optional) at 0, reflection-free initial gap, sparse early reflections, dense tail by ~MIX
+  var pre = opt.gap == null ? 0.02 : opt.gap, ER = opt.er !== false, MIX = 0.08;
+  var tailW = function (t) { if (!ER) return 1 - Math.exp(-t / 0.006); var x = Math.min(1, t / MIX); return Math.sin(Math.PI / 2 * x); };
+  var n = Math.ceil((T + pre) * sr), NF = 1; while (NF < n) NF <<= 1;
+  var fft = drMakeFFT(NF), seed = opt.seed || 20261210;
+  var rnd = function () { return (seed = seed * 16807 % 2147483647) / 2147483647; };
+  var zr = new Float64Array(NF), zi = new Float64Array(NF);
+  for (i = 0; i < NF; i++) { var u = rnd() || 1e-12, v = rnd(), rr = Math.sqrt(-2 * Math.log(u)); zr[i] = rr * Math.cos(2 * Math.PI * v); zi[i] = rr * Math.sin(2 * Math.PI * v); }
+  fft(zr, zi);
+  var oL = new Float64Array(n), oR = new Float64Array(n), br = new Float64Array(NF), bi = new Float64Array(NF);
+  var lfc = DR_BANDS.map(function (f) { return Math.log2(f); });
+  for (b = 0; b < nb; b++) {
+    for (k = 0; k <= NF / 2; k++) {
+      var f = Math.max(k, 0.5) * sr / NF, x = Math.log2(f), w;
+      if (b === 0 && x <= lfc[0]) w = 1;
+      else if (b === nb - 1 && x >= lfc[nb - 1]) w = 1;
+      else if (b > 0 && x > lfc[b - 1] && x <= lfc[b]) w = Math.sin(Math.PI / 2 * (x - lfc[b - 1]) / (lfc[b] - lfc[b - 1]));
+      else if (b < nb - 1 && x > lfc[b] && x < lfc[b + 1]) w = Math.cos(Math.PI / 2 * (x - lfc[b]) / (lfc[b + 1] - lfc[b]));
+      else w = 0;
+      br[k] = zr[k] * w; bi[k] = zi[k] * w;
+      if (k > 0 && k < NF / 2) { br[NF - k] = zr[NF - k] * w; bi[NF - k] = zi[NF - k] * w; }
+    }
+    fft(bi, br); // inverse via swap: real part -> noise 1, imag part -> noise 2 (band-limited, independent)
+    var q = mod[b], a = Math.sqrt((1 + q.rho) / 2), c = Math.sqrt((1 - q.rho) / 2), gl = 1, gr = 1, sc = 1 / NF;
+    for (i = 0; i < n; i++) {
+      var t = i / sr - pre; if (t < 0) continue;
+      var env = Math.sqrt((q.E1 * q.k1 * Math.exp(-q.k1 * t) + q.E2 * q.k2 * Math.exp(-q.k2 * t)) / q.p0) * tailW(t);
+      var u1 = br[i] * sc, u2 = bi[i] * sc;
+      oL[i] += env * gl * (a * u1 + c * u2); oR[i] += env * gr * (a * u1 - c * u2);
+    }
+    if (opt.onProg) opt.onProg((b + 1) / nb * 0.9);
+  }
+  if (ER) {
+    // statistical early reflections: Poisson arrivals whose density grows ~t^2 (as image sources do),
+    // energy per unit time following the mid-band decay, randomly panned, slightly smoothed with order
+    var qm = mod[Math.min(3, nb - 1)], lam0 = 150, tt0 = 0.02, t = 0, rs = 99173, par = 0, thPrev = 0;
+    var erL = new Float64Array(n), erR = new Float64Array(n);
+    var rnd2 = function () { return (rs = rs * 16807 % 2147483647) / 2147483647; };
+    while (true) {
+      var lam = lam0 * (1 + (t / tt0) * (t / tt0));
+      t += -Math.log(rnd2() || 1e-9) / lam;
+      if (t >= MIX) break;
+      var pmid = (qm.E1 * qm.k1 * Math.exp(-qm.k1 * t) + qm.E2 * qm.k2 * Math.exp(-qm.k2 * t)) / qm.p0;
+      var wt = tailW(t), amp = Math.sqrt(sr * pmid * Math.max(0, 1 - wt * wt) / lam) * (rnd2() < 0.5 ? -1 : 1);
+      // pans come in mirrored pairs (θ, π/2−θ) so left and right get equal reflection energy over short spans
+      var th = (par++ & 1) ? Math.PI / 2 - thPrev : (thPrev = rnd2() * Math.PI / 2), ga = Math.SQRT2 * Math.cos(th), gb = Math.SQRT2 * Math.sin(th);
+      var klen = 1 + Math.floor(t / 0.008), ks = 0, kk; for (kk = 0; kk < klen; kk++) ks += Math.pow(Math.sin(Math.PI * (kk + 0.5) / klen), 4);
+      var i0 = Math.round((t + pre) * sr);
+      for (kk = 0; kk < klen; kk++) { var ii = i0 + kk; if (ii >= n) break; var kv = Math.pow(Math.sin(Math.PI * (kk + 0.5) / klen), 2) / Math.sqrt(ks); erL[ii] += amp * ga * kv; erR[ii] += amp * gb * kv; }
+    }
+    var qL = 0, qR = 0; for (i = 0; i < n; i++) { qL += erL[i] * erL[i]; qR += erR[i] * erR[i]; }
+    var qg = qL > 0 && qR > 0 ? Math.sqrt(Math.sqrt(qL * qR)) : 0, hL = qg ? qg / Math.sqrt(qL) : 1, hR = qg ? qg / Math.sqrt(qR) : 1;
+    for (i = 0; i < n; i++) { oL[i] += erL[i] * hL; oR[i] += erR[i] * hR; }
+  }
+  if (opt.direct) {
+    var drs = bands.filter(function (q) { return q.drr != null && q.band >= 250 && q.band <= 4000; }).map(function (q) { return q.drr; });
+    var drr = drs.length ? drs.reduce(function (s, x) { return s + x; }, 0) / drs.length : 0, er = 0;
+    for (i = 0; i < n; i++) er += 0.5 * (oL[i] * oL[i] + oR[i] * oR[i]);
+    var d = Math.sqrt(er * Math.pow(10, drr / 10));
+    oL[0] += d; oR[0] += d;
+  }
+  // equal level in both channels: match total energy of the reverberant part (direct spike is identical in both)
+  var eL = 0, eR = 0; for (i = 1; i < n; i++) { eL += oL[i] * oL[i]; eR += oR[i] * oR[i]; }
+  if (eL > 0 && eR > 0) { var gm = Math.sqrt(Math.sqrt(eL * eR)), fL = gm / Math.sqrt(eL), fR = gm / Math.sqrt(eR); for (i = 1; i < n; i++) { oL[i] *= fL; oR[i] *= fR; } }
+  var pk = 0; for (i = 0; i < n; i++) pk = Math.max(pk, Math.abs(oL[i]), Math.abs(oR[i]));
+  var g = 0.5 / (pk || 1), FL = new Float32Array(n), FR = new Float32Array(n);
+  for (i = 0; i < n; i++) { FL[i] = oL[i] * g; FR[i] = oR[i] * g; }
+  return { L: FL, R: FR };
+}
+
+</script>
 <script id="stream">
 /* ===== Real-time streaming wrapper: 128-sample blocks in, A/B/removed mix out ===== */
 function DRStream(sr, post) {
@@ -527,24 +864,26 @@ function drCrc32(u8, crc) {
   return ~crc >>> 0;
 }
 
-function drEncodeWav(L, R, sr, gain, float32) {
-  var n = L.length, bps = float32 ? 4 : 3, dataLen = n * 2 * bps, buf = new ArrayBuffer(44 + dataLen), dv = new DataView(buf), u8 = new Uint8Array(buf);
+/* bits: 16 or 24 (PCM, TPDF-dithered) or 32 (IEEE float) */
+function drEncodeWav(L, R, sr, gain, bits) {
+  var fl = bits === 32, bps = bits / 8, n = L.length, dataLen = n * 2 * bps, buf = new ArrayBuffer(44 + dataLen), dv = new DataView(buf), u8 = new Uint8Array(buf);
   function str(o, s) { for (var i = 0; i < s.length; i++) u8[o + i] = s.charCodeAt(i); }
   str(0, 'RIFF'); dv.setUint32(4, 36 + dataLen, true); str(8, 'WAVE'); str(12, 'fmt ');
-  dv.setUint32(16, 16, true); dv.setUint16(20, float32 ? 3 : 1, true); dv.setUint16(22, 2, true);
-  dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2 * bps, true); dv.setUint16(32, 2 * bps, true); dv.setUint16(34, bps * 8, true);
+  dv.setUint32(16, 16, true); dv.setUint16(20, fl ? 3 : 1, true); dv.setUint16(22, 2, true);
+  dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2 * bps, true); dv.setUint16(32, 2 * bps, true); dv.setUint16(34, bits, true);
   str(36, 'data'); dv.setUint32(40, dataLen, true);
   var o = 44, i, ch, v;
-  if (float32) {
+  if (fl) {
     var f = new Float32Array(buf, 44, n * 2);
     for (i = 0; i < n; i++) { f[2 * i] = L[i] * gain; f[2 * i + 1] = R[i] * gain; }
   } else {
+    var full = bits === 24 ? 8388607 : 32767, wrap = bits === 24 ? 16777216 : 65536;
     var seed = 77, rnd = function () { return (seed = seed * 16807 % 2147483647) / 2147483647; };
     for (i = 0; i < n; i++) for (ch = 0; ch < 2; ch++) {
-      v = (ch ? R[i] : L[i]) * gain * 8388607 + (rnd() - rnd());
-      v = Math.round(v); if (v > 8388607) v = 8388607; else if (v < -8388608) v = -8388608;
-      if (v < 0) v += 16777216;
-      u8[o++] = v & 255; u8[o++] = (v >> 8) & 255; u8[o++] = (v >> 16) & 255;
+      v = Math.round((ch ? R[i] : L[i]) * gain * full + (rnd() - rnd()));
+      if (v > full) v = full; else if (v < -full - 1) v = -full - 1;
+      if (v < 0) v += wrap;
+      u8[o++] = v & 255; u8[o++] = (v >> 8) & 255; if (bits === 24) u8[o++] = (v >> 16) & 255;
     }
   }
   return buf;
@@ -556,18 +895,23 @@ function drWorkerMain(e) {
   try {
     if (m.type === 'rt') postMessage({ type: 'rt', r: drEstimateRT(m.L, m.R, m.sr, prog) });
     else if (m.type === 'demo') { var d = drSynthDemo(m.sr); postMessage({ type: 'demo', L: d[0], R: d[1] }, [d[0].buffer, d[1].buffer]); }
+    else if (m.type === 'hall') postMessage({ type: 'hall', raw: drHallAnalyse(m.L, m.R, m.sr, prog) });
+    else if (m.type === 'rir') {
+      var o2 = drSynthRIR(m.bands, m.sr, { direct: m.direct, er: m.er, gap: m.gap, onProg: prog });
+      postMessage({ type: 'rir', L: o2.L, R: o2.R }, [o2.L.buffer, o2.R.buffer]);
+    }
     else if (m.type === 'export') {
-      var o = drProcessBuffers(m.L, m.R, m.sr, m.p, m.rem, function (p) { prog(p * 0.8); });
-      var g = 1, i, eO = 0, eP = 0, pk = 0;
-      for (i = 0; i < m.L.length; i++) { eO += m.L[i] * m.L[i] + m.R[i] * m.R[i]; eP += o.L[i] * o.L[i] + o.R[i] * o.R[i]; pk = Math.max(pk, Math.abs(o.L[i]), Math.abs(o.R[i])); }
-      var limited = false;
-      if (m.match && eP > 0) { g = Math.sqrt(eO / eP); if (pk * g > 0.966) { g = 0.966 / pk; limited = true; } }
-      prog(0.85);
-      var files = [], wav = drEncodeWav(o.L, o.R, m.sr, g, m.float32);
-      files.push({ name: m.base + '_dereverb.wav', buf: wav, crc: drCrc32(new Uint8Array(wav), 0) });
-      if (m.rem) { var w2 = drEncodeWav(o.remL, o.remR, m.sr, 1, m.float32); files.push({ name: m.base + '_removed-reverb.wav', buf: w2, crc: drCrc32(new Uint8Array(w2), 0) }); }
-      prog(1);
-      postMessage({ type: 'done', files: files, gainDb: 20 * Math.log10(g), limited: limited, redDb: 10 * Math.log10(eP / eO) }, files.map(function (f) { return f.buf; }));
+      var o = drProcessBuffers(m.L, m.R, m.sr, m.p, m.rem, function (p) { prog(p * 0.9); }), i, eO = 0, eP = 0;
+      for (i = 0; i < m.L.length; i++) { eO += m.L[i] * m.L[i] + m.R[i] * m.R[i]; eP += o.L[i] * o.L[i] + o.R[i] * o.R[i]; }
+      var tr = [o.L.buffer, o.R.buffer]; if (o.remL) tr.push(o.remL.buffer, o.remR.buffer);
+      postMessage({ type: 'done', L: o.L, R: o.R, remL: o.remL, remR: o.remR, eO: eO, eP: eP }, tr);
+    }
+    else if (m.type === 'encode') {
+      var pk = 0, g = m.gain, lim = false;
+      for (i = 0; i < m.L.length; i++) pk = Math.max(pk, Math.abs(m.L[i]), Math.abs(m.R[i]));
+      if (m.limit && pk * g > 0.966) { g = 0.966 / pk; lim = true; }
+      var wv = drEncodeWav(m.L, m.R, m.sr, g, m.bits);
+      postMessage({ type: 'enc', buf: wv, crc: drCrc32(new Uint8Array(wv), 0), gain: g, limited: lim }, [wv]);
     }
   } catch (err) { postMessage({ type: 'error', msg: String(err && err.message || err) }); }
 }
@@ -581,7 +925,7 @@ const CTL = [
   {g:'g1', k:'maxRedDb', l:'Maximum reduction', min:0, max:15, st:0.5, f:v=>v.toFixed(1)+' dB', h:'Floor for the gain. The most any slice is ever turned down.'},
   {g:'g1', k:'strength', l:'Strength', min:0.3, max:3, st:0.05, f:v=>v.toFixed(2)+'×', h:'Scales the reverb estimate. Above 1 reaches the floor more often.'},
   {g:'g1', k:'lowProtectHz', l:'Leave bass alone below', min:20, max:400, st:10, f:v=>Math.round(v)+' Hz', h:'Reduction fades out over the octave below this.'},
-  {g:'g2', k:'lateMs', l:'Late reverb starts after', min:20, max:150, st:5, f:v=>Math.round(v)+' ms', h:'Shorter also thins early reflections; longer is gentler.'},
+  {g:'g2', k:'lateMs', l:'Late reverb starts after', min:0, max:250, st:5, f:v=>Math.round(v)+' ms', h:'Shorter also thins early reflections; longer is gentler.'},
   {g:'g2', k:'kappa', l:'Recording wetness (κ)', min:0.05, max:1, st:0.05, f:v=>v.toFixed(2), h:'Low for close-miked, 1 for distant pickup. Lower protects sustained notes.'},
   {g:'g2', k:'cohProtect', l:'Protect coherent sound', min:0, max:1, st:0.05, f:v=>Math.round(v*100)+'%', h:'Only treat energy that is also incoherent between L and R as reverb.'},
   {g:'g2', k:'smooth', l:'Temporal smoothing', min:0.8, max:0.99, st:0.01, f:v=>v.toFixed(2), h:'Higher is calmer and slower to react.'},
@@ -589,9 +933,9 @@ const CTL = [
   {g:'g3', k:'rtScale', l:'Decay time scale', min:0.5, max:2, st:0.05, f:v=>v.toFixed(2)+'×', h:'Multiplies all bands. Above 1 treats more of the tail as hall.'}
 ];
 const PRESETS = {
-  Gentle:{maxRedDb:3, strength:0.8, lateMs:60, kappa:0.3, cohProtect:0.6, smooth:0.95, specSmooth:0.07},
-  Moderate:{maxRedDb:6, strength:1, lateMs:50, kappa:0.4, cohProtect:0.5, smooth:0.92, specSmooth:0.05},
-  Strong:{maxRedDb:10, strength:1.4, lateMs:40, kappa:0.6, cohProtect:0.35, smooth:0.9, specSmooth:0.04}
+  Gentle:{maxRedDb:6, strength:0.8, lateMs:150, kappa:0.05, cohProtect:0.6, smooth:0.95, specSmooth:0},
+  Mild:{maxRedDb:9, strength:1, lateMs:150, kappa:0.1, cohProtect:0.5, smooth:0.92, specSmooth:0},
+  Strong:{maxRedDb:12, strength:1.4, lateMs:150, kappa:0.15, cohProtect:0.35, smooth:0.9, specSmooth:0}
 };
 let P = JSON.parse(JSON.stringify(DR_DEFAULTS));
 try { const s = JSON.parse(localStorage.getItem('hrr-params') || 'null'); if (s) for (const k in s) if (k in P && k !== 'rt') P[k] = s[k]; } catch (e) {}
@@ -618,10 +962,12 @@ function syncUI() {
 syncUI(); markPreset();
 
 // ---------- worker ----------
-const coreSrc = $('core').textContent, streamSrc = $('stream').textContent;
+const coreSrc = $('core').textContent + $('hallsrc').textContent, streamSrc = $('stream').textContent;
 let worker = null;
 try { worker = new Worker(URL.createObjectURL(new Blob([coreSrc, streamSrc, '\nonmessage=drWorkerMain;'], {type:'text/javascript'}))); } catch (e) { worker = null; }
-function job(msg, transfer, onProg) {
+let jq = Promise.resolve();
+function job(msg, transfer, onProg) { const p = jq.then(() => runJob(msg, transfer, onProg)); jq = p.catch(() => {}); return p; }
+function runJob(msg, transfer, onProg) {
   return new Promise((res, rej) => {
     if (!worker) { // main-thread fallback
       const out = []; const saved = self.postMessage;
@@ -771,24 +1117,68 @@ async function analyse() {
     syncUI(); pushParams(); status('Ready.'); setProg(1);
   } catch (e) { status('Decay estimate failed: ' + e.message); }
 }
-async function loadFile(f) {
+async function decodeFile(f) {
+  const ab = await f.arrayBuffer(), sr = headerRate(ab);
+  try { const oc = new OfflineAudioContext(2, 1, sr >= 8000 && sr <= 384000 ? sr : 48000); return await oc.decodeAudioData(ab.slice(0)); }
+  catch (e) { await ensureCtx(); return await ctx.decodeAudioData(ab.slice(0)); }
+}
+let album = [], cur = 0, albumRT = false;
+async function loadFile(f, opt) {
+  opt = opt || {};
   try {
     pause(); status('Decoding ' + f.name + '…');
-    const ab = await f.arrayBuffer(); const sr = headerRate(ab);
-    let ab2 = ab.slice(0), dec;
-    try { const oc = new OfflineAudioContext(2, 1, sr >= 8000 && sr <= 384000 ? sr : 48000); dec = await oc.decodeAudioData(ab2); }
-    catch (e) { await ensureCtx(); dec = await ctx.decodeAudioData(ab.slice(0)); }
+    const dec = await decodeFile(f);
     buf = dec; fileSR = dec.sampleRate; L = dec.getChannelData(0); R = dec.numberOfChannels > 1 ? dec.getChannelData(1) : L;
     baseName = f.name.replace(/\.[^.]+$/, '') || 'track'; loop = null; $('unloop').hidden = true; pos = 0;
     $('fname').textContent = f.name;
-    $('fmeta').textContent = `${(fileSR / 1000).toFixed(1).replace('.0', '')} kHz · ${dec.numberOfChannels === 1 ? 'mono' : 'stereo'} · ${fmtT(dec.duration).replace(/\.\d$/, '')}`;
-    makePeaks(); await analyse();
-  } catch (e) { status('Could not open this file (' + e.message + '). FLAC and WAV work in Chrome and Safari.'); }
+    $('fmeta').textContent = (album.length > 1 ? `Track ${cur + 1} of ${album.length} · ` : '') + `${(fileSR / 1000).toFixed(1).replace('.0', '')} kHz · ${dec.numberOfChannels === 1 ? 'mono' : 'stereo'} · ${fmtT(dec.duration).replace(/\.\d$/, '')}`;
+    if (album.length > 1) { album[cur].dur = dec.duration; renderAlbum(); }
+    makePeaks(); defaultRate();
+    if (opt.album) status(albumRT ? 'Ready. Using decay times from the whole set.' : 'Ready. Measuring the whole set for the hall model…');
+    else { await analyse(); hallMeasure([{L, R, sr:fileSR, name:f.name}], true); }
+    return true;
+  } catch (e) { status('Could not open ' + f.name + ' (' + e.message + '). FLAC and WAV work in Chrome and Safari.'); return false; }
 }
-$('file').addEventListener('change', e => { if (e.target.files[0]) loadFile(e.target.files[0]); e.target.value = ''; });
+let xsrTouched = false; $('xsr').addEventListener('change', () => { xsrTouched = true; });
+function defaultRate() { if (!xsrTouched && [44100, 48000, 96000].includes(fileSR)) $('xsr').value = String(fileSR); }
+const isAudio = f => /\.(flac|wav|aiff?|m4a|mp3|ogg)$/i.test(f.name);
+async function openSet(files) {
+  const list = files.filter(isAudio).sort((x, y) => (x.webkitRelativePath || x.name).localeCompare(y.webkitRelativePath || y.name, undefined, {numeric:true, sensitivity:'base'}));
+  if (!list.length) { status('No FLAC, WAV or AIFF files found there.'); return; }
+  if (list.length === 1) { album = []; renderAlbum(); loadFile(list[0]); return; }
+  album = list.map(f => ({file:f, name:f.name, dur:null, measured:false})); cur = 0; albumRT = false;
+  const folder = (list[0].webkitRelativePath || '').split('/').slice(-2, -1)[0];
+  $('atitle').textContent = (folder ? folder + ' · ' : '') + list.length + ' tracks';
+  renderAlbum();
+  $('rtnote').textContent = 'Measuring all tracks; the reducer will use the pooled decay times.';
+  await loadFile(list[0], {album:true});
+  hallMeasure(album.map((t, i) => ({file:t.file, name:t.name, idx:i})), true, true);
+}
+function renderAlbum() {
+  $('albumbox').hidden = album.length < 2;
+  if (album.length < 2) return;
+  $('album').innerHTML = album.map((t, i) => `<li><button data-i="${i}" aria-current="${i === cur}"><span class="n">${/^\d/.test(t.name) ? '' : String(i + 1).padStart(2, '0')}</span><span class="nm"></span><span class="d">${t.dur ? fmtT(t.dur).replace(/\.\d$/, '') : (t.measured ? '' : '…')}</span></button></li>`).join('');
+  [...$('album').querySelectorAll('.nm')].forEach((el, i) => { el.textContent = album[i].name.replace(/\.[^.]+$/, ''); el.parentElement.title = album[i].name; });
+  const done = album.filter(t => t.measured).length;
+  $('astat').textContent = done < album.length ? `measured ${done} of ${album.length}` : 'all tracks measured';
+}
+$('album').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i; if (i === cur) return; cur = i; renderAlbum(); loadFile(album[i].file, {album:true}); });
+$('file').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) openSet(fs); });
+$('dir').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) openSet(fs); });
+async function filesFromDrop(dt) {
+  const ents = [...(dt.items || [])].map(it => it.webkitGetAsEntry && it.webkitGetAsEntry()).filter(Boolean);
+  if (!ents.length) return [...dt.files];
+  const out = [];
+  async function walk(en) {
+    if (en.isFile) out.push(await new Promise((res, rej) => en.file(res, rej)));
+    else if (en.isDirectory) { const rd = en.createReader(); let batch; do { batch = await new Promise((res, rej) => rd.readEntries(res, rej)); for (const c of batch) await walk(c); } while (batch.length); }
+  }
+  for (const en of ents) await walk(en);
+  return out;
+}
 addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('drop'); });
 addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drop'); });
-addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drop'); const f = e.dataTransfer.files[0]; if (f) loadFile(f); });
+addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drop'); const p = filesFromDrop(e.dataTransfer); p.then(fs => { if (fs.length) openSet(fs); }); });
 $('reest').addEventListener('click', () => { if (L) analyse(); });
 
 (async () => {
@@ -797,7 +1187,7 @@ $('reest').addEventListener('click', () => { if (L) analyse(); });
     const d = await job({type:'demo', sr:48000});
     buf = new AudioBuffer({length:d.L.length, numberOfChannels:2, sampleRate:48000});
     buf.copyToChannel(d.L, 0); buf.copyToChannel(d.R, 1); L = buf.getChannelData(0); R = buf.getChannelData(1); fileSR = 48000;
-    makePeaks(); await analyse(); status('Demo ready. Press Play, or open your own recording.');
+    makePeaks(); await analyse(); status('Demo ready. Press Play, or open your own recording.'); hallMeasure([{L, R, sr:48000, name:'the demo'}], true);
   } catch (e) { status('Demo unavailable: ' + e.message); }
 })();
 
@@ -817,23 +1207,234 @@ function zipBlob(files) {
   e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cl, true); e.setUint32(16, off, true);
   return new Blob([...parts, ...cen, e.buffer], {type:'application/zip'});
 }
+const srTag = sr => String(Math.round(sr / 1000)), fmtTag = (bits, sr) => `${bits}${srTag(sr)}`;
+async function resample(Lx, Rx, from, to) {
+  if (from === to) return [Lx, Rx];
+  const oc = new OfflineAudioContext(2, Math.ceil(Lx.length * to / from), to), b = oc.createBuffer(2, Lx.length, from);
+  b.copyToChannel(Lx, 0); b.copyToChannel(Rx, 1);
+  const s = oc.createBufferSource(); s.buffer = b; s.connect(oc.destination); s.start();
+  const r = await oc.startRendering(); return [r.getChannelData(0).slice(0), r.getChannelData(1).slice(0)];
+}
+async function encode(Lx, Rx, sr, bits, gain, limit) { return job({type:'encode', L:Lx, R:Rx, sr, bits, gain, limit}, [Lx.buffer, Rx.buffer]); }
+async function saveFiles(files, zipName, okMsg) {
+  let dl = null; try { dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { dl = null; }
+  if (dl) {
+    try { await dl.save({filename:zipName, data:zipBlob(files)}); return 'Saved ' + zipName + ' (' + files.map(f => f.name).join(', ') + '). ' + okMsg; }
+    catch (e) { return (e && e.code === 'declined' ? 'Save cancelled. ' : 'Save failed (' + (e && (e.code || e.message)) + '). '); }
+  }
+  for (const f of files) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([f.buf])); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
+  return 'Downloaded ' + files.map(f => f.name).join(', ') + '. ' + okMsg;
+}
 $('export').addEventListener('click', async () => {
-  if (!L) return; const btn = $('export'); btn.disabled = true; setProg(0); status('Processing at ' + fileSR + ' Hz…');
+  if (!L) return; const btn = $('export'); btn.disabled = true; setProg(0);
+  const tsr = +$('xsr').value, bits = +$('xbits').value, tag = fmtTag(bits, tsr), match = $('xmatch').checked;
   try {
-    const m = await job({type:'export', L:L.slice(0), R:R.slice(0), sr:fileSR, p:P, rem:$('xrem').checked, match:$('xmatch').checked, float32:$('fmt').value === 'f', base:baseName}, null, setProg);
-    const info = `Energy change ${m.redDb.toFixed(1)} dB` + ($('xmatch').checked ? `, make-up gain ${m.gainDb >= 0 ? '+' : ''}${m.gainDb.toFixed(1)} dB${m.limited ? ' (held back to stay under −0.3 dBFS)' : ''}` : '') + '.';
-    let dl = null; try { dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { dl = null; }
-    if (dl) {
-      status('Saving… ' + info);
-      try { await dl.save({filename:baseName + '_dereverb.zip', data:zipBlob(m.files)}); status('Saved a zip with ' + m.files.map(f => f.name).join(' and ') + '. ' + info); }
-      catch (e) { status((e && e.code === 'declined' ? 'Save cancelled. ' : 'Save failed (' + (e && (e.code || e.message)) + '). ') + info); }
-    } else {
-      for (const f of m.files) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([f.buf], {type:'audio/wav'})); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
-      status('Downloaded ' + m.files.map(f => f.name).join(' and ') + '. ' + info);
-    }
+    status('Processing at ' + fileSR + ' Hz…');
+    const m = await job({type:'export', L:L.slice(0), R:R.slice(0), sr:fileSR, p:P, rem:$('xrem').checked}, null, setProg);
+    if (tsr !== fileSR) status(`Resampling ${fileSR / 1000} → ${tsr / 1000} kHz…`);
+    const [pL, pR] = await resample(m.L, m.R, fileSR, tsr);
+    status('Writing ' + bits + '-bit WAV…');
+    const e1 = await encode(pL, pR, tsr, bits, match && m.eP > 0 ? Math.sqrt(m.eO / m.eP) : 1, match);
+    const files = [{name:`${baseName}_dereverb_${tag}.wav`, buf:e1.buf, crc:e1.crc}];
+    if (m.remL) { const [qL, qR] = await resample(m.remL, m.remR, fileSR, tsr); const e2 = await encode(qL, qR, tsr, bits, 1, false); files.push({name:`${baseName}_removed-reverb_${tag}.wav`, buf:e2.buf, crc:e2.crc}); }
+    setProg(1);
+    const gdb = 20 * Math.log10(e1.gain);
+    const info = `Energy change ${(10 * Math.log10(m.eP / m.eO)).toFixed(1)} dB` + (match ? `, make-up gain ${gdb >= 0 ? '+' : ''}${gdb.toFixed(1)} dB${e1.limited ? ' (held back to stay under −0.3 dBFS)' : ''}` : '') + '.';
+    status(await saveFiles(files, `${baseName}_dereverb_${tag}.zip`, info));
   } catch (e) { status('Export failed: ' + e.message); }
   btn.disabled = false;
 });
+
+// ---------- hall fingerprint ----------
+const HCOL = ['#f2a7b4', '#ee8a8f', '#e96e62', '#e0803a', '#e8a03f', '#e8c35c', '#fff1c9'];
+const bl = f => f < 1000 ? f + ' Hz' : f / 1000 + ' kHz';
+let hallRaws = [], hallNames = [], hallFit = null, rir = null, rirKey = '';
+const hstat = t => { $('hstat').textContent = t; }, hbar = p => { $('hbar').style.width = (p * 100).toFixed(1) + '%'; };
+async function hallMeasure(list, reset, isAlbum) {
+  try {
+    if (reset) { hallRaws = []; hallNames = []; }
+    for (let k = 0; k < list.length; k++) {
+      const it = list[k];
+      hstat((list.length > 1 ? `Track ${k + 1} of ${list.length}: ` : '') + 'finding clean stops in ' + it.name + '…');
+      let d = it;
+      if (it.file) {
+        if (isAlbum && it.idx === cur && L && baseName === it.name.replace(/\.[^.]+$/, '')) d = {L, R, sr:fileSR};
+        else { try { const dec = await decodeFile(it.file); d = {L:dec.getChannelData(0), R:dec.numberOfChannels > 1 ? dec.getChannelData(1) : dec.getChannelData(0), sr:dec.sampleRate, dur:dec.duration}; }
+               catch (err) { hstat('Skipped ' + it.name + ': ' + err.message); continue; } }
+      }
+      const m = await job({type:'hall', L:d.L.slice(0), R:d.R.slice(0), sr:d.sr}, null, hbar);
+      hallRaws.push(m.raw); hallNames.push(it.name);
+      if (isAlbum && album[it.idx]) { album[it.idx].measured = true; if (d.dur) album[it.idx].dur = d.dur; renderAlbum(); }
+      if (isAlbum && hallRaws.length > 1) { hallFit = drHallFit(hallRaws); renderHall(); }
+    }
+    if (!hallRaws.length) { hstat('Nothing could be measured.'); return; }
+    hallFit = drHallFit(hallRaws); rir = null; renderHall(); hstat(''); hbar(0);
+    if (isAlbum) {
+      let n = 0; hallFit.forEach((r, i) => { if (r.ok) { P.rt[i] = Math.round(r.rt1 * 100) / 100; n++; } });
+      if (n) { albumRT = true; syncUI(); pushParams(); $('rtnote').textContent = `From the hall fingerprint of all ${hallNames.length} tracks (early decay slope).`; status('Ready. Using decay times from the whole set.'); }
+    }
+    await makeRir(); drawRir(); hbar(0);
+  } catch (e) { hstat('Measurement failed: ' + e.message); }
+}
+function modelDb(r, t) { const k1 = Math.LN10 / 10 * 60 / r.rt1; let v = Math.pow(10, r.a1 / 10) * Math.exp(-k1 * t); if (r.two) v += Math.pow(10, r.a2 / 10) * Math.exp(-Math.LN10 / 10 * 60 / r.rt2 * t); return 10 * Math.log10(v); }
+function basis(r) {
+  const f = r.from ? (r.from < 1000 ? r.from : r.from / 1000 + 'k') : '';
+  switch (r.src) {
+    case 'stops': return `${r.events} stops${r.loose ? '¹' : ''}`;
+    case 'blend': return `${r.events}${r.loose ? '¹' : ''} stops + ${r.nseg} seg.`;
+    case 'seg': return `${r.nseg} segments²`;
+    case 'air': return `from ${f}, air abs.`;
+    case 'bass': return `from ${f}, bass ratio`;
+    case 'extrap': return `from ${f}, extrap.`;
+    case 'interp': return 'interpolated';
+    default: return `${r.events} stops`;
+  }
+}
+function renderHall() {
+  const H = hallFit, tot = H.reduce((a, r) => a + r.events, 0), ok = H.filter(r => r.ok);
+  const fmt = v => v.toFixed(2) + ' s';
+  $('htab').tBodies[0].innerHTML = H.map(r => `<tr${r.est ? ' class="estrow"' : ''}><td>${bl(r.band)}</td><td class="basis">${basis(r)}</td>` + (r.ok ?
+    `<td>${fmt(r.rt1)}</td><td>${r.two ? fmt(r.rt2) : '–'}</td><td>${r.drr == null ? '–' : (Math.round(r.drr) > 0 ? '+' : Math.round(r.drr) < 0 ? '−' : '') + Math.abs(Math.round(r.drr)) + ' dB'}</td>` :
+    `<td class="est" colspan="3">no data</td>`) + `<td>${r.coh == null ? '–' : r.coh.toFixed(2)}</td></tr>`).join('');
+  const P = H.pooled, mid = ok.filter(r => !r.est && r.band >= 500 && r.band <= 2000), avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+  let v;
+  if (!ok.length) v = 'Not enough clean stops to measure';
+  else if (H.globalTwo) { const c = P.cand2, s1 = -60 / c.rt1, s2 = -60 / c.rt2, tk = (c.a2 - c.a1) / (s1 - s2), kn = c.a1 + s1 * tk; v = `Two-slope decay: ${c.rt1.toFixed(1)} s early, ${c.rt2.toFixed(1)} s late, taking over about ${Math.round(-kn)} dB down`; }
+  else v = `Single-slope decay, RT about ${(mid.length ? avg(mid.map(r => r.rt1)) : avg(ok.map(r => r.rt1))).toFixed(1)} s in the mid bands`;
+  $('verdict').textContent = v;
+  const conf = tot < 40 ? ' Few stops so far, so treat these as rough; adding more tracks from the same hall tightens them.' : '';
+  $('hsrc').textContent = `From ${tot} clean stops in ${hallNames.length === 1 ? hallNames[0] : hallNames.length + ' tracks'}.` + (H.globalTwo ? ' A slower late slope is typical of coupled spaces such as an organ loft, nave and side chapels.' : '') + conf;
+  $('chips').innerHTML = H.map((r, i) => `<span><i style="background:${HCOL[i]}"></i>${bl(r.band)}</span>`).join('') + '<span>solid measured, dashed fit</span>';
+  drawHall();
+}
+const hsvg = $('hsvg');
+function drawHall() {
+  if (!hallFit) return;
+  const W = hsvg.clientWidth, H = hsvg.clientHeight, ml = 58, mr = 14, mt = 14, mb = 34, narrow = W < 520;
+  let tmax = 0.5; hallFit.forEach(r => { tmax = Math.max(tmax, r.curve.length * r.dt); }); tmax = Math.min(4, Math.ceil(tmax * 2) / 2);
+  let ymin = -10; hallFit.forEach(r => { for (const v of r.curve) ymin = Math.min(ymin, v); }); ymin = Math.max(-60, Math.floor(ymin / 10) * 10);
+  const X = t => ml + (W - ml - mr) * t / tmax, Y = d => mt + (H - mt - mb) * d / ymin;
+  let g = '';
+  for (let d = 0; d >= ymin; d -= 10) g += `<line x1="${ml}" x2="${W - mr}" y1="${Y(d)}" y2="${Y(d)}" stroke="rgba(255,255,255,.12)"/><text x="${ml - 8}" y="${Y(d) + 4}" text-anchor="end">${d === 0 ? '0 dB' : '−' + (-d)}</text>`;
+  const step = tmax > 2 ? (narrow ? 1 : 0.5) : (narrow ? 0.5 : 0.25);
+  for (let t = 0; t <= tmax + 1e-9; t += step) g += `<line x1="${X(t)}" x2="${X(t)}" y1="${mt}" y2="${H - mb}" stroke="rgba(255,255,255,.08)"/><text x="${X(t)}" y="${H - mb + 18}" text-anchor="middle">${+t.toFixed(2)}${t === 0 ? '' : ''}</text>`;
+  g += `<text x="${W - mr - 6}" y="${mt + 16}" text-anchor="end">seconds after the stop →</text>`;
+  hallFit.forEach((r, i) => {
+    if (!r.curve.length) return;
+    const pts = []; for (let j = 0; j < r.curve.length; j += 2) { const t = j * r.dt; if (t > tmax) break; pts.push(X(t).toFixed(1) + ',' + Y(Math.max(ymin, r.curve[j])).toFixed(1)); }
+    g += `<polyline points="${pts.join(' ')}" fill="none" stroke="${HCOL[i]}" stroke-width="2" stroke-linejoin="round"/>`;
+    if (r.ok) { const mp = []; for (let t = 0.05; t <= r.curve.length * r.dt && t <= tmax; t += tmax / 80) mp.push(X(t).toFixed(1) + ',' + Y(Math.max(ymin, modelDb(r, t))).toFixed(1)); g += `<polyline points="${mp.join(' ')}" fill="none" stroke="${HCOL[i]}" stroke-width="1.5" stroke-dasharray="5 4" opacity=".9"/>`; }
+  });
+  hsvg.innerHTML = g;
+}
+const hro = new ResizeObserver(drawHall); hro.observe($('hfig'));
+$('addf').addEventListener('change', e => {
+  const files = [...e.target.files].filter(isAudio); e.target.value = '';
+  if (!files.length) return;
+  if (hallNames.length === 1 && hallNames[0] === 'the demo') { hallRaws = []; hallNames = []; }
+  hallMeasure(files.map(f => ({file:f, name:f.name})), false);
+});
+$('addf').setAttribute('accept', 'audio/*,.flac,.wav,.aif,.aiff');
+$('happly').addEventListener('click', () => {
+  if (!hallFit) return; hallFit.forEach((r, i) => { if (r.ok) P.rt[i] = Math.round(r.rt1 * 100) / 100; });
+  syncUI(); pushParams(); $('rtnote').textContent = 'Set from the hall fingerprint (early decay slope).'; hstat('Decay times copied to the reducer.');
+});
+function synthBands() {
+  const ok = hallFit.filter(r => r.ok);
+  return hallFit.map((r, i) => {
+    if (r.ok) return {band:r.band, rt1:r.rt1, rt2:r.two ? r.rt2 : null, a1:r.a1, a2:r.two ? r.a2 : null, drr:r.drr, coh:r.coh, bal:r.bal};
+    const near = ok.slice().sort((a, b) => Math.abs(Math.log(a.band / r.band)) - Math.abs(Math.log(b.band / r.band)))[0];
+    return near ? {band:r.band, rt1:near.rt1, rt2:near.two ? near.rt2 : null, a1:near.a1, a2:near.two ? near.a2 : null, drr:null, coh:r.coh, bal:r.bal}
+                : {band:r.band, rt1:P.rt[i], rt2:null, a1:0, a2:null, drr:null, coh:r.coh, bal:0};
+  });
+}
+async function makeRir() {
+  const sr = +$('rsr').value, key = JSON.stringify([hallRaws.length, $('hdirect').checked, $('her').checked, $('hgap').value, sr, hallNames]);
+  if (rir && rirKey === key) return rir;
+  hstat('Synthesising the impulse response…');
+  const m = await job({type:'rir', bands:synthBands(), sr, direct:$('hdirect').checked, er:$('her').checked, gap:+$('hgap').value / 1000}, null, hbar);
+  rir = {L:m.L, R:m.R, sr}; rirKey = key; hbar(0); hstat(`RIR ready: ${(m.L.length / sr).toFixed(2)} s at ${sr / 1000} kHz.`);
+  return rir;
+}
+$('hplay').addEventListener('click', async () => {
+  if (!hallFit) return;
+  try { const r = await makeRir(); await ensureCtx(); if (ctx.state !== 'running') await ctx.resume(); if (playing) pause();
+    const b = new AudioBuffer({length:r.L.length, numberOfChannels:2, sampleRate:r.sr}); b.copyToChannel(r.L, 0); b.copyToChannel(r.R, 1);
+    const s = ctx.createBufferSource(); s.buffer = b; s.connect(out); s.start(); } catch (e) { hstat('Could not play: ' + e.message); }
+});
+function hallText(r, bits) {
+  const lines = ['Hall fingerprint and synthetic RIR', 'Source: ' + hallNames.join(', '), 'Clean stops: ' + hallFit.reduce((a, x) => a + x.events, 0), $('verdict').textContent, '',
+    'Band\tBasis\tRT early (s)\tRT late (s)\tD/R (dB)\tL/R coherence'];
+  hallFit.forEach(x => lines.push([bl(x.band), basis(x), x.ok ? x.rt1.toFixed(2) : '-', x.ok && x.two ? x.rt2.toFixed(2) : '-', x.ok && x.drr != null ? x.drr.toFixed(1) : '-', x.coh == null ? '-' : x.coh.toFixed(2)].join('\t')));
+  lines.push('', `RIR: ${(r.L.length / r.sr).toFixed(2)} s, ${r.sr} Hz, stereo, ${bits === 32 ? '32-bit float' : bits + '-bit PCM (TPDF dither)'}, peak -6 dBFS, ${$('hdirect').checked ? 'with direct-sound spike at measured D/R' : 'reverberant part only (no direct sound)'}, ${$('hgap').value} ms reflection-free gap, ${$('her').checked ? 'statistical early reflections (Poisson arrivals, density ~t², merging into the tail by ~80 ms)' : 'no discrete early reflections'}.`,
+    'The decay envelopes, spectral decay and L/R coherence follow the measurement; the gap and early reflections are synthetic, not the real hall\'s.');
+  return lines.join('\n');
+}
+$('hsave').addEventListener('click', async () => {
+  if (!hallFit) return; const btn = $('hsave'); btn.disabled = true;
+  try {
+    const r = await makeRir(), bits = +$('rbits').value, tag = fmtTag(bits, r.sr), base = (hallNames.length === 1 ? baseName : 'hall') + '_rir_' + tag;
+    hstat('Writing ' + bits + '-bit WAV…');
+    const e = await encode(r.L.slice(0), r.R.slice(0), r.sr, bits, 1, false);
+    const txt = new TextEncoder().encode(hallText(r, bits)), files = [{name:base + '.wav', buf:e.buf, crc:e.crc}, {name:base + '_notes.txt', buf:txt.buffer, crc:drCrc32(txt, 0)}];
+    hstat(await saveFiles(files, base + '.zip', ''));
+  } catch (e) { hstat('Could not make the RIR: ' + e.message); }
+  btn.disabled = false;
+});
+let rirGen = 0, rirT = 0;
+async function rebuildRir() {
+  const g = ++rirGen; rir = null; if (!hallFit) return;
+  try { const r = await makeRir(); if (g !== rirGen) return; drawRir(); hbar(0); } catch (e) { hstat('Could not make the RIR: ' + e.message); }
+}
+const rebuildSoon = () => { clearTimeout(rirT); rirT = setTimeout(rebuildRir, 120); };
+$('hdirect').addEventListener('change', rebuildRir); $('rsr').addEventListener('change', rebuildRir); $('her').addEventListener('change', rebuildRir);
+$('hgap').addEventListener('input', () => { $('ogap').textContent = $('hgap').value + ' ms'; rebuildSoon(); });
+$('hgap').addEventListener('change', rebuildSoon);
+let rScale = 'db';
+[['rlin', 'lin'], ['rdb', 'db'], ['rerl', 'early']].forEach(([id, v]) => $(id).addEventListener('click', () => { rScale = v; $('rlin').setAttribute('aria-pressed', v === 'lin'); $('rdb').setAttribute('aria-pressed', v === 'db'); $('rerl').setAttribute('aria-pressed', v === 'early'); drawRir(); }));
+const rcv = $('rcv'), rcx = rcv.getContext('2d');
+function drawRir() {
+  fit(rcv); const W = rcv.width, H = rcv.height, r = devicePixelRatio || 1;
+  rcx.fillStyle = '#2a0710'; rcx.fillRect(0, 0, W, H);
+  if (!rir) return;
+  const early = rScale === 'early', n = early ? Math.min(rir.L.length, Math.round(0.15 * rir.sr)) : rir.L.length, dur = n / rir.sr, ml = 58 * r, mr = 14 * r, mt = 12 * r, mb = 30 * r, pw = W - ml - mr, ph = H - mt - mb;
+  rcx.font = `${13 * r}px Inter,sans-serif`; rcx.lineWidth = r;
+  const tstep = early ? 0.025 : dur > 4 ? 1 : dur > 2 ? 0.5 : 0.25;
+  rcx.textAlign = 'center';
+  for (let t = 0; t <= dur + 1e-9; t += tstep) { const x = ml + pw * t / dur; rcx.strokeStyle = 'rgba(255,255,255,.08)'; rcx.beginPath(); rcx.moveTo(x, mt); rcx.lineTo(x, mt + ph); rcx.stroke(); rcx.fillStyle = '#e8cfc9'; rcx.fillText(early ? Math.round(t * 1000) + (t === 0 ? ' ms' : '') : +t.toFixed(2), x, H - 10 * r); }
+  rcx.textAlign = 'end';
+  const cols = Math.max(1, Math.floor(pw)), spp = n / cols;
+  if (rScale === 'db') {
+    let pk = 1e-12; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(rir.L[i]), Math.abs(rir.R[i]));
+    const floor = -80, Y = d => mt + ph * Math.min(1, d / floor);
+    for (let d = 0; d >= floor; d -= 20) { rcx.strokeStyle = 'rgba(255,255,255,.12)'; rcx.beginPath(); rcx.moveTo(ml, Y(d)); rcx.lineTo(W - mr, Y(d)); rcx.stroke(); rcx.fillStyle = '#e8cfc9'; rcx.fillText(d === 0 ? '0 dB' : '−' + (-d), ml - 8 * r, Y(d) + 4 * r); }
+    const env = a => { const pkv = new Float32Array(cols), rms = new Float32Array(cols);
+      for (let x = 0; x < cols; x++) { const i0 = Math.floor(x * spp), i1 = Math.min(n, Math.floor((x + 1) * spp)); let m = 0, e = 0; for (let i = i0; i < i1; i++) { const v = Math.abs(a[i]); if (v > m) m = v; e += a[i] * a[i]; }
+        pkv[x] = 20 * Math.log10(m / pk + 1e-12); rms[x] = 10 * Math.log10(e / Math.max(1, i1 - i0) / (pk * pk) + 1e-12); } return [pkv, rms]; };
+    const [pL, rL] = env(rir.L), [pR, rR] = env(rir.R);
+    rcx.fillStyle = 'rgba(242,167,180,.22)';
+    for (let x = 0; x < cols; x++) { const y = Y(Math.max(pL[x], pR[x])); rcx.fillRect(ml + x, y, 1, Math.max(0, mt + ph - y)); }
+    const sm = 3;
+    [[rR, '#e8b44c'], [rL, '#f2a7b4']].forEach(([e, c]) => { rcx.strokeStyle = c; rcx.lineWidth = 1.6 * r; rcx.beginPath();
+      for (let x = 0; x < cols; x++) { let a2 = 0, k = 0; for (let q = Math.max(0, x - sm); q <= Math.min(cols - 1, x + sm); q++) { a2 += Math.pow(10, e[q] / 10); k++; } const y = Y(Math.max(-80, 10 * Math.log10(a2 / k))); x ? rcx.lineTo(ml + x, y) : rcx.moveTo(ml + x, y); }
+      rcx.stroke(); });
+    rcx.globalAlpha = 1;
+  } else {
+    const half = ph / 2;
+    let pkb = 1e-12; for (let i = 0; i < n; i++) pkb = Math.max(pkb, Math.abs(rir.L[i]), Math.abs(rir.R[i]));
+    [[rir.L, '#f2a7b4', mt + half / 2, 'L'], [rir.R, '#e8b44c', mt + half * 1.5, 'R']].forEach(([a, c, y0, lab]) => {
+      const pk = pkb;
+      rcx.strokeStyle = 'rgba(255,255,255,.12)'; rcx.beginPath(); rcx.moveTo(ml, y0); rcx.lineTo(W - mr, y0); rcx.stroke();
+      rcx.fillStyle = '#e8cfc9'; rcx.fillText(lab, ml - 8 * r, y0 + 4 * r);
+      rcx.fillStyle = c;
+      for (let x = 0; x < cols; x++) { const i0 = Math.floor(x * spp), i1 = Math.min(n, Math.floor((x + 1) * spp)); let lo = 0, hi = 0; for (let i = i0; i < i1; i++) { if (a[i] < lo) lo = a[i]; if (a[i] > hi) hi = a[i]; }
+        const yh = y0 - hi / pk * half * 0.48, yl = y0 - lo / pk * half * 0.48; rcx.fillRect(ml + x, yh, 1, Math.max(r, yl - yh)); }
+    });
+  }
+  rcx.textAlign = 'start';
+  $('rinfo').textContent = `${(rir.L.length / rir.sr).toFixed(2)} s · ${rir.sr / 1000} kHz` + ($('hdirect').checked ? ' · with direct spike' : ' · reverb only') + ($('her').checked ? ` · ${$('hgap').value} ms gap, synthetic early reflections` : ` · ${$('hgap').value} ms gap`) + (rScale === 'db' ? ' · lines: RMS envelope, shading: peaks' : '');
+}
+const rro = new ResizeObserver(drawRir); rro.observe(rcv.parentElement);
 }
 </script>
 </body>
