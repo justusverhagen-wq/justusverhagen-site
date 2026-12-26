@@ -1,0 +1,22 @@
+{
+  "asiair_ip": "127.0.0.1",
+  "asiair_port": 4400,
+  "object": "SimTest",
+  "cameras": [
+    {"label": "cam1", "match": "", "enabled": true, "exposure_s": 12,
+     "gain": 100, "offset": 50, "target_temp_c": 10, "cooler_on": true}
+  ],
+  "wait_for_cooling": true,
+  "cooling_tolerance_c": 1.0,
+  "cooling_timeout_min": 3,
+  "image_dir": "test_images",
+  "sdk_lib": "libASICamera2.dylib",
+  "master_exposure_s": 30,
+  "master_dither_every": 1,
+  "settle_wait_s": 18,
+  "min_settle_s": 4,
+  "margin_s": 3,
+  "max_settle_s": 40,
+  "running": true,
+  "web_port": 8080
+}

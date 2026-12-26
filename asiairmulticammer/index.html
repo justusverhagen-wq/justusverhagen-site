@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASIAirMulticammer</title>
+<meta name="description" content="Image with two or more main cameras on one mount while a ZWO ASIAir runs the night. A Raspberry Pi times the extra cameras' exposures around the ASIAir's dithers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5fa,#070f26);--panel:light-dark(#fff,#0e1a3a);--ink:light-dark(#0b1f4b,#e6ebf7);--mute:light-dark(#55607a,#9aa6c4);--line:light-dark(#d7dceb,#22305a);--band:#0b1f4b;--acc:#e0115f;--link:light-dark(#1f5fd1,#8ab8ff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.15}
+a{color:var(--link)}
+header{background:var(--band);color:#fff;padding:10px clamp(16px,2.5vw,28px);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:6px 24px}
+header h1{margin:0;font-size:clamp(22px,2.6vw,30px)}
+header p{margin:0;color:#c9d3ee;font-size:14px;line-height:1.4;max-width:90ch}
+header p.by{color:#fff;font-weight:500;margin:1px 0 4px}
+header .right{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+header nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+header nav a{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:4px 12px;font-weight:600;font-size:13px;min-height:30px;display:inline-flex;align-items:center}
+header nav a.pri{background:var(--acc);border-color:var(--acc)}
+header nav a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+header .note{font-size:12px;color:#c9d3ee;text-align:right;max-width:52ch;margin:0}
+main{max-width:1100px;margin:0 auto;padding:20px clamp(16px,3vw,32px) 40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card h2{margin:0 0 8px;font-size:20px}
+.card p{margin:6px 0}
+.card ul{margin:6px 0;padding-left:20px}.card li{margin:3px 0}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--acc);color:#fff;text-decoration:none;font-weight:600;border-radius:999px;padding:8px 16px;margin:6px 8px 4px 0}
+.btn.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+.mute{color:var(--mute);font-size:14px}
+figure{margin:16px 0 0}
+figure img{width:100%;height:auto;border-radius:12px;border:1px solid var(--line);display:block}
+figcaption{color:var(--mute);font-size:14px;margin-top:6px}
+code{background:light-dark(#eef1f8,#13224a);border-radius:4px;padding:0 4px;font-size:.92em}
+footer{text-align:center;color:var(--mute);font-size:14px;padding:8px 16px 40px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>ASIAirMulticammer</h1>
+    <p class="by">by Justus Verhagen (with Claude Opus 5.5)</p>
+    <p>Image with two or more main cameras on one mount while your ZWO ASIAir runs the night. A Raspberry Pi starts each extra camera's sub only when it can finish before the ASIAir's next dither.</p>
+  </div>
+  <div class="right">
+    <nav><a class="pri" href="help.html">Help &amp; guide</a><a href="https://justusverhagen.com">justusverhagen.com</a></nav>
+    <p class="note">Not made by or affiliated with ZWO. ASIAir and ASI are ZWO trademarks, named only to say what this works with.</p>
+  </div>
+</header>
+<main>
+  <div class="grid">
+    <section class="card">
+      <h2>What it does</h2>
+      <ul>
+        <li>Follows the ASIAir's guider over WiFi; it only listens and never changes the ASIAir.</li>
+        <li>Fits each extra camera's subs between dithers and drops any sub a dither cuts into.</li>
+        <li>Runs cooling, gain, offset and exposure for each camera, and saves FITS files with full headers.</li>
+        <li>Adds focusers with autofocus, filter wheels with filter plans, and rotators.</li>
+        <li>Fires a photo camera (e.g. Fujifilm X-T5) through its remote socket.</li>
+        <li>You control everything from one web page on a Mac, iPad or phone.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h2>Get it</h2>
+      <a class="btn" href="asiairmulticammer.zip" download>Download asiairmulticammer.zip</a>
+      <p class="mute">About 90 KB: the <code>multicammer</code> folder you copy to the Pi, with the installer, test tools and README.</p>
+      <a class="btn sec" href="help.html#3-install-asiairmulticammer-from-your-macs-terminal">Install steps</a>
+      <a class="btn sec" href="https://github.com/justusverhagen-wq/justusverhagen-site/tree/main/asiairmulticammer">Source on GitHub</a>
+    </section>
+    <section class="card">
+      <h2>What you need</h2>
+      <ul>
+        <li>A ZWO ASIAir running your guiding and plans (tested with an ASIAir Pro)</li>
+        <li>A Raspberry Pi 5 with a 5 V / 5 A supply and a 64 GB card (<a href="help.html#1-parts">parts list</a>)</li>
+        <li>One or more ZWO cameras, e.g. ASI533MC Pro, ASI2600MC Pro; identical ones are fine</li>
+        <li>Optional: ZWO EAF, EFW and CAA, or INDI focusers, wheels and rotators</li>
+        <li>A Mac or PC on the same WiFi for the one-time setup</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h2>Tools in your browser</h2>
+      <p><a href="artificial_star.html"><b>Artificial star</b></a>: a guide star on a monitor across a dark room, so you can calibrate, guide and dither indoors (<a href="help.html#b-your-real-asiair-guiding-on-a-star-on-a-monitor-finds-zwos-event-names">how</a>).</p>
+      <p><a href="help.html#14-how-it-talks-to-the-asiair-zwo-notes"><b>ZWO notes</b></a>: what the ASIAir guider on port 4400 answers, plus power, serial-number and cooler details.</p>
+      <p><a href="help.html#8-updating-and-troubleshooting"><b>Troubleshooting</b></a>: what to check when the page, a camera or the ASIAir doesn't show up.</p>
+    </section>
+  </div>
+  <figure>
+    <img src="control-page.jpg" width="1280" height="1100" alt="The ASIAirMulticammer control page: ASIAir card, guider timing, and two camera cards exposing between dithers" loading="lazy">
+    <figcaption>The control page, here following a simulated ASIAir with two simulated cameras.</figcaption>
+  </figure>
+</main>
+<footer><a href="help.html">Help &amp; guide</a> · <a href="https://github.com/justusverhagen-wq/justusverhagen-site/tree/main/asiairmulticammer">Source on GitHub</a> · <a href="https://justusverhagen.com">justusverhagen.com</a></footer>
+</body>
+</html>

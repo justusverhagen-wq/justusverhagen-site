@@ -31,14 +31,28 @@
             margin-bottom: 40px;
         }
 
+        .topic {
+            font-size: 1.05rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #555;
+            margin: 36px 0 12px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #dde2ea;
+        }
+
+        .topic:first-of-type {
+            margin-top: 0;
+        }
+
         .app-grid {
             display: grid;
-            gap: 20px;
+            gap: 14px;
         }
 
         .app-card {
             background: white;
-            padding: 24px;
+            padding: 16px 20px;
             border-radius: 12px;
             box-shadow: 0 2px 8px rgba(0,0,0,0.08);
             transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -57,7 +71,7 @@
         }
 
         .app-description {
-            margin-top: 8px;
+            margin-top: 4px;
             color: #555;
         }
 
@@ -78,69 +92,22 @@
     <h1>Justus Verhagen (Claude) Apps</h1>
     <p class="subtitle">Tools, calculators, and utilities</p>
 
+    <h2 class="topic">Astrophotography</h2>
     <div class="app-grid">
-
         <div class="app-card">
-            <a href="/watchstrapper">WatchStrapper</a>
-           <!-- <a href="https://broad-water-7b9f.justusverhagen.workers.dev">WatchStrapper</a> -->
+            <a href="/asiairmulticammer/">ASIAirMulticammer</a>
             <div class="app-description">
-                Watch strap selection and visualization tool.
+                Extra cameras that follow the ASIAir’s dithers.
             </div>
         </div>
+    </div>
 
-        <div class="app-card">
-            <a href="/markethopper">MarketHopper</a>
-            <div class="app-description">
-                Market analysis and research application.
-            </div>
-        </div>
-
+    <h2 class="topic">Audio engineering</h2>
+    <div class="app-grid">
         <div class="app-card">
             <a href="/hallvirtualizer">HallVirtualizer</a>
             <div class="app-description">
                 Acoustic hall and room virtualization tool.
-            </div>
-        </div>
-
-        <div class="app-card">
-            <a href="/hallreverbreducer">HallReverbReducer</a>
-            <div class="app-description">
-                Hall de-reverberator tool.
-            </div>
-        </div>
-
-        <div class="app-card">
-            <a href="/loudspeakerdesigner">LoudspeakerDesigner</a>
-            <div class="app-description">
-                Design your sealed or ported sub tool.
-            </div>
-        </div>
-
-        <div class="app-card">
-            <a href="/membranemoder">MembraneModer</a>
-            <div class="app-description">
-                Modes in planar speaker not uniformly driven.
-            </div>
-        </div>
-        
-         <div class="app-card">
-            <a href="/brainoscillator">BrainOscillator</a>
-            <div class="app-description">
-                Explore brain waves using Kuramoto coupled oscillators.
-            </div>
-        </div>
-
-         <div class="app-card">
-            <a href="/olfactorybulbstimulator">OlfactoryBulbStimulator</a>
-            <div class="app-description">
-                Explore the dynamics and input complexities of the OB.
-            </div>
-        </div>
-
-        <div class="app-card">
-            <a href="/hrtfbuilder/">HRTFbuilder</a>
-            <div class="app-description">
-                Personal HRTF from a 3D head scan.
             </div>
         </div>
         <div class="app-card">
@@ -149,7 +116,67 @@
                 Concert-hall surround from stereo, 16+ speakers.
             </div>
         </div>
-        
+        <div class="app-card">
+            <a href="/hallreverbreducer">HallReverbReducer</a>
+            <div class="app-description">
+                Hall de-reverberator tool.
+            </div>
+        </div>
+        <div class="app-card">
+            <a href="/hrtfbuilder/">HRTFbuilder</a>
+            <div class="app-description">
+                Personal HRTF from a 3D head scan.
+            </div>
+        </div>
+        <div class="app-card">
+            <a href="/loudspeakerdesigner">LoudspeakerDesigner</a>
+            <div class="app-description">
+                Design your sealed or ported sub tool.
+            </div>
+        </div>
+        <div class="app-card">
+            <a href="/membranemoder">MembraneModer</a>
+            <div class="app-description">
+                Modes in planar speaker not uniformly driven.
+            </div>
+        </div>
+    </div>
+
+    <h2 class="topic">Neuroscience</h2>
+    <div class="app-grid">
+        <div class="app-card">
+            <a href="/brainoscillator">BrainOscillator</a>
+            <div class="app-description">
+                Explore brain waves using Kuramoto coupled oscillators.
+            </div>
+        </div>
+        <div class="app-card">
+            <a href="/olfactorybulbstimulator">OlfactoryBulbStimulator</a>
+            <div class="app-description">
+                Explore the dynamics and input complexities of the OB.
+            </div>
+        </div>
+    </div>
+
+    <h2 class="topic">Watch collecting</h2>
+    <div class="app-grid">
+        <div class="app-card">
+            <a href="/watchstrapper">WatchStrapper</a>
+           <!-- <a href="https://broad-water-7b9f.justusverhagen.workers.dev">WatchStrapper</a> -->
+            <div class="app-description">
+                Watch strap selection and visualization tool.
+            </div>
+        </div>
+    </div>
+
+    <h2 class="topic">Finance</h2>
+    <div class="app-grid">
+        <div class="app-card">
+            <a href="/markethopper">MarketHopper</a>
+            <div class="app-description">
+                Market analysis and research application.
+            </div>
+        </div>
     </div>
 
     <footer>
