@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HRTFbuilder</title>
+<meta name="claude:search" content="HRTFbuilder, a browser tool that computes a personal head-related transfer function from a 3D scan of the head and torso. You load an STL, OBJ or PLY scan, click the ear canal entrances and nose, remesh it, and run a boundary-element acoustic solver for any source azimuth and elevation, then view spectra, heatmaps, ITD and ILD and export the data or a Mesh2HRTF-ready mesh. Dark-blue lab-poster look with a 3D viewer and plots, similar to Mesh2HRTF or an acoustic BEM simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5fa,#070f26);--panel:light-dark(#fff,#0e1a3a);--ink:light-dark(#0b1f4b,#e6ebf7);--mute:light-dark(#55607a,#9aa6c4);--line:light-dark(#d7dceb,#22305a);--band:#0b1f4b;--acc:#e0115f;--l:light-dark(#1f5fd1,#6aa3ff);--r:light-dark(#d1621f,#ffa15c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;margin:0;line-height:1.1}
+button,select,input{font:inherit;color:inherit}
+button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input[type=number],select{min-height:38px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--band);color:#fff;padding:18px clamp(16px,3vw,32px);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px 24px}
+header .right{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+header .links{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+header .links a{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;min-height:40px;display:inline-flex;align-items:center}
+header .links a.pri{background:var(--acc);border-color:var(--acc)}
+header .links a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+header .credit{margin:0;font-size:13px;color:#c9d3ee;text-align:right;max-width:46ch}
+header .credit a{white-space:nowrap}
+header .credit a{color:#fff}
+header h1{font-size:clamp(26px,3.4vw,40px)}
+header p.by{margin:2px 0 8px;color:#fff;font-weight:500}
+header p{margin:6px 0 0;color:#c9d3ee;max-width:80ch}
+</style>
+<header>
+  <div>
+  <h1>HRTFbuilder</h1>
+  <p class="by">by Justus Verhagen (with Claude Opus 5.5)</p>
+  <p>Load a closed scan of your head and torso, mark the ear canals, and a boundary-element solver computes the sound pressure at each ear for every source direction. Reciprocity means one solve per frequency covers all directions.</p>
+  </div>
+  <div class="right">
+    <nav class="links"><a class="pri" href="help.html">Help &amp; guide</a><a href="https://justusverhagen.com">justusverhagen.com</a></nav>
+    <p class="credit">The method follows Mesh2HRTF by H.&nbsp;Ziegelwanger, W.&nbsp;Kreuzer, P.&nbsp;Majdak, F.&nbsp;Brinkmann and colleagues: <a href="https://mesh2hrtf.org">mesh2hrtf.org</a> · <a href="https://github.com/Any2HRTF/Mesh2HRTF/wiki">Mesh2HRTF wiki</a> · <a href="https://sourceforge.net/p/hrtf-examples/code/ci/master/tree/Kemar_for_Mesh2HRTF/">KEMAR mesh for Mesh2HRTF</a></p>
+  </div>
+</header>
+
+<style>
+.app{display:grid;grid-template-columns:minmax(0,350px) minmax(0,1fr);gap:16px;padding:16px clamp(12px,2vw,24px);max-width:1600px;margin:auto}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+.side{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h2{font-size:18px;margin-bottom:8px;display:flex;gap:8px;align-items:baseline}
+.card h2 b{color:var(--acc);font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px}
+label{font-size:13px;color:var(--mute);display:block}
+label.ck{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;min-height:32px}
+.stat{font-size:13px;color:var(--mute);white-space:pre-line}
+.warn{color:var(--acc);font-weight:600}
+.main{display:flex;flex-direction:column;gap:16px}
+#view{position:relative;height:clamp(320px,52vh,560px);background:light-dark(#e9edf6,#050b1d);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+#view canvas{display:block}
+#hud{position:absolute;left:10px;top:10px;font-size:13px;background:color-mix(in srgb,var(--panel) 85%,transparent);padding:6px 10px;border-radius:8px;pointer-events:none}
+#vbtns{position:absolute;right:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#vbtns button{min-height:34px;padding:0 10px;font-size:13px}
+#vbtns button[aria-pressed=true]{background:var(--band);color:#fff}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--acc)}
+#log{font:12px/1.4 ui-monospace,Menlo,monospace;max-height:120px;overflow:auto;color:var(--mute);white-space:pre-wrap}
+.plots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:1100px){.plots{grid-template-columns:minmax(0,1fr)}}
+.plot canvas{width:100%;height:260px;display:block}
+.bottom{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,350px) minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:1100px){.bottom{grid-template-columns:minmax(0,350px) minmax(0,1fr)}.bottom>section:nth-child(3){grid-column:2}}
+@media(max-width:900px){.bottom{grid-template-columns:minmax(0,1fr)}.bottom>section:nth-child(3){grid-column:auto}}
+.plot h2{font-size:16px}
+.ctl{display:grid;grid-template-columns:auto minmax(0,1fr) 4.5em;gap:6px 10px;align-items:center;font-size:14px}
+.ctl input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute)}.leg span::before{content:"";display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:middle;background:var(--c)}
+details{font-size:14px}details p,details li{max-width:75ch}summary{cursor:pointer;font-weight:600;min-height:32px}
+pre{overflow-x:auto;font-size:12px;background:var(--bg);padding:10px;border-radius:8px}
+</style>
+<div class="app">
+<div class="side">
+
+<section class="card">
+  <h2><b>1</b> Scan</h2>
+  <div class="row"><input type="file" id="file" accept=".stl,.obj,.ply" aria-label="3D scan file"></div>
+  <div class="grid2">
+    <div><label for="units">Scan units</label><select id="units"><option value="auto">Auto-detect</option><option value="0.001">mm</option><option value="0.01">cm</option><option value="1">m</option><option value="0.0254">inch</option></select></div>
+    <div><label>&nbsp;</label><button id="demo" style="width:100%">Test sphere</button></div>
+  </div>
+  <div class="stat" id="scanStat">STL, OBJ or PLY. The scan stays in your browser.</div>
+</section>
+
+<section class="card">
+  <h2><b>2</b> Landmarks</h2>
+  <div class="row"><button id="pkL">Left ear</button><button id="pkR">Right ear</button><button id="pkN">Nose tip</button></div>
+  <div class="stat" id="lmStat">Click a button, then click the scan. Pick the centre of each ear canal entrance (where a blocked-meatus mic would sit).</div>
+</section>
+
+<section class="card">
+  <h2><b>3</b> BEM mesh</h2>
+  <div class="grid2">
+    <div><label for="hIn">Pinna element size, mm</label><input type="number" id="hIn" value="2.5" min="0.8" max="8" step="0.1"></div>
+    <div><label for="rPatch">Ear source patch radius, mm</label><input type="number" id="rPatch" value="3" min="1" max="8" step="0.5"></div>
+    <div><label for="pH">Pinna zone height, mm</label><input type="number" id="pH" value="79" min="20" max="140" step="1"></div>
+    <div><label for="pW">Pinna zone width (front–back), mm</label><input type="number" id="pW" value="51" min="10" max="120" step="1"></div>
+    <div><label for="pD">Pinna zone depth (sideways), mm</label><input type="number" id="pD" value="72" min="10" max="120" step="1"></div>
+    <div><label for="pUp">Zone centre above canal, mm</label><input type="number" id="pUp" value="5" min="-40" max="40" step="1"></div>
+    <div><label for="pBack">Zone centre behind canal, mm</label><input type="number" id="pBack" value="14" min="-40" max="40" step="1"></div>
+    <div><label for="fEar">Mid zone valid up to, Hz</label><input type="number" id="fEar" value="7000" min="500" max="20000" step="500"></div>
+    <div><label for="r0">Mid zone radius from canal, mm</label><input type="number" id="r0" value="66" min="5" max="200"></div>
+    <div><label for="grow">Grading slope beyond, mm/mm</label><input type="number" id="grow" value="0.15" min="0.02" max="1" step="0.01"></div>
+    <div><label for="hFar">Coarsest element, mm</label><input type="number" id="hFar" value="8" min="4" max="60" step="1"></div>
+    <div><label for="cpe">Elements per wavelength</label><input type="number" id="cpe" value="8" min="5" max="12" step="1"></div>
+  </div>
+  <div class="stat" id="zoneStat" style="margin-top:8px"></div>
+  <label class="ck"><input type="checkbox" id="asis"> Use mesh as-is (already remeshed elsewhere)</label>
+  <label class="ck"><input type="checkbox" id="keepBig" checked> Keep only the largest piece</label>
+  <div class="row"><button class="pri" id="build" disabled>Build BEM mesh</button></div>
+  <div class="stat" id="meshStat"></div>
+</section>
+
+<section class="card">
+<details>
+<summary>How accurate is this?</summary>
+<ul>
+<li><b>The solver itself:</b> checked against the exact rigid-sphere solution (use “Test sphere”). With ≥8 elements per wavelength it stays within about 0.3 dB RMS and under 1 dB worst case over all directions.</li>
+<li><b>Browser limit:</b> a dense solver holds an N×N matrix, so about 4,000–8,000 elements are practical. With grading that covers the head and torso to roughly 6–8 kHz. That covers ITD, ILD, the head shadow, torso reflections and the first concha resonance. It does not cover the 8–16 kHz pinna notches that drive elevation and front/back.</li>
+<li><b>Full band:</b> export the aligned full-res OBJ and run Mesh2HRTF (fast multipole BEM, native code), which reaches 20 kHz with about 1 mm elements at the ears.</li>
+<li><b>Above about 8 kHz the scan dominates the error:</b> pinna cavities (concha, cymba, fossa) need sub-millimetre accuracy. Phone photogrammetry or LiDAR usually smears them. A structured-light scan, or an ear impression scanned separately, does much better.</li>
+<li><b>Thin pinna parts</b> (helix, antihelix) are only modelled correctly if the pinna elements are no larger than the cartilage is thick, about 2–3 mm. Larger elements fold the two faces together. The app flags that as non-manifold edges and repairs them, but the shape there is simplified.</li>
+<li><b>Things the model ignores:</b> hair (treated as rigid; wear a cap or remove it), clothing, and the fact that the ear is blocked at the canal entrance (like a blocked-meatus measurement).</li>
+</ul>
+</details>
+</section>
+</div>
+
+<div class="main">
+  <div id="view"><div id="hud">No scan loaded</div>
+    <div id="vbtns"><button id="vScan" aria-pressed="true">Scan</button><button id="vBem" aria-pressed="false">BEM mesh</button><button id="vP" aria-pressed="false">|p| left ear</button></div>
+  </div>
+  <section class="card">
+    <div class="ctl">
+      <span>Azimuth</span><input type="range" id="az" min="0" max="355" step="5" value="45"><output id="azO">45°</output>
+      <span>Elevation</span><input type="range" id="el" min="0" max="90" step="10" value="0"><output id="elO">0°</output>
+      <span>Frequency</span><input type="range" id="fi" min="0" max="0" step="1" value="0"><output id="fiO">–</output>
+    </div>
+    <div class="stat" style="margin-top:6px">Azimuth 0° = front, 90° = left. The frequency slider sets the heatmap marker and the surface-pressure view.</div>
+  </section>
+  <div class="plots">
+    <section class="card plot"><h2>Magnitude at the selected direction</h2>
+      <div class="leg"><span style="--c:var(--l)">Left ear</span><span style="--c:var(--r)">Right ear</span><span style="--c:var(--mute)">Rigid sphere, same ear positions</span></div>
+      <canvas id="cSpec"></canvas><div class="stat" id="specStat"></div></section>
+    <section class="card plot"><h2 id="hmTitle">Left ear, horizontal plane</h2>
+      <div class="row"><select id="hmMode" style="width:auto"><option value="h">Azimuth × frequency (selected elevation)</option><option value="m">Median plane × frequency</option></select></div>
+      <canvas id="cHeat"></canvas></section>
+    <section class="card plot"><h2>ITD and ILD around the head</h2>
+      <div class="leg"><span style="--c:var(--l)">ITD, μs (phase, ≤ 500 Hz)</span><span style="--c:var(--r)">ILD, dB (band mean)</span></div>
+      <canvas id="cItd"></canvas></section>
+    <section class="card plot"><h2>Solver check</h2>
+      <canvas id="cConv"></canvas><div class="stat" id="convStat">CGNR iterations per frequency. A sharp rise means you are above the mesh's valid frequency or near an internal resonance.</div></section>
+  </div>
+</div>
+<div class="bottom">
+<section class="card">
+  <h2><b>4</b> Solve</h2>
+  <div class="grid2">
+    <div><label for="f0">From, Hz</label><input type="number" id="f0" value="100" min="20" max="20000"></div>
+    <div><label for="f1">To, Hz</label><input type="number" id="f1" value="7000" min="20" max="20000"></div>
+    <div><label for="nf">Frequencies</label><input type="number" id="nf" value="48" min="2" max="400"></div>
+    <div><label for="spc">Spacing</label><select id="spc"><option value="log">Log</option><option value="lin">Linear</option></select></div>
+    <div><label for="azs">Azimuth step, °</label><input type="number" id="azs" value="5" min="1" max="45"></div>
+    <div><label for="els">Elevation step, °</label><input type="number" id="els" value="10" min="1" max="45"></div>
+    <div><label for="el0">Lowest elevation, °</label><input type="number" id="el0" value="0" min="-90" max="0"></div>
+    <div><label for="nw">Parallel workers</label><input type="number" id="nw" value="6" min="1" max="16"></div>
+    <div><label for="mem">Memory limit for matrices, GB</label><input type="number" id="mem" value="24" min="0.5" max="64" step="0.5"></div>
+    <div><label>&nbsp;</label><div class="stat" id="memStat" style="padding-top:8px"></div></div>
+  </div>
+  <div class="row"><button class="pri" id="run" disabled>Run</button><button id="stop" disabled>Stop</button></div>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="stat" id="runStat"></div>
+  <div id="log"></div>
+</section>
+
+<section class="card">
+  <h2><b>5</b> Export</h2>
+  <div class="row"><button id="exJson" disabled>HRTF data (JSON)</button><button id="exM">MATLAB converter: JSON → SOFA</button></div>
+  <div class="row"><button id="exBem" disabled>BEM mesh (OBJ)</button><button id="exFull" disabled>Full-res mesh for Mesh2HRTF (OBJ)</button></div>
+  <div class="stat">Only “HRTF data” holds results: complex HRTFs for the whole solved grid, e<sup>+jωt</sup> convention. The MATLAB converter is a small script (no data) that turns that JSON into a SOFA file with the SOFA Toolbox; the OBJ buttons save meshes, not HRTFs. The OBJ files are in mm, x forward, y left, z up, origin between the ears, with “Left ear”/“Right ear” material groups for Mesh2HRTF. In the published app, files of other types (OBJ, MTL, .m, WAV) come packed in a ZIP.</div>
+</section>
+
+<section class="card">
+  <h2><b>6</b> HRIRs for the convolver</h2>
+  <div class="grid2">
+    <div><label for="hfs">Sample rate</label><select id="hfs"><option value="44100">44.1 kHz</option><option value="48000">48 kHz</option></select></div>
+    <div><label for="htaps">Length</label><select id="htaps"><option value="256">256 taps</option><option value="512" selected>512 taps</option><option value="1024">1024 taps</option></select></div>
+  </div>
+  <label class="ck"><input type="radio" name="hdir" id="hGrid"> Whole solved grid → JSON + SOFA</label>
+  <label class="ck"><input type="radio" name="hdir" id="hList" checked> These directions (az, el per line) → 32-channel WAV + JSON + SOFA</label>
+  <div class="stat">Prefilled with the hall convolver’s default 16-channel layout with 2 median (C) speakers, in its row order: 7 L/R pairs, then C.</div>
+  <textarea id="hDirs" rows="16" style="width:100%;font:14px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:6px" placeholder="30, 0&#10;-30, 0&#10;110, 30">30, 0
+330, 0
+60, 0
+300, 0
+90, 0
+270, 0
+120, 0
+240, 0
+150, 0
+210, 0
+30, 40
+330, 40
+90, 40
+270, 40
+0, 0
+0, 45</textarea>
+  <div class="row"><button class="pri" id="exHrir">Export HRIRs</button><button id="exHm">MATLAB converter: HRIR JSON → SOFA</button></div>
+  <div class="stat" id="hrirStat">Every export also writes a SOFA file (SimpleFreeFieldHRIR), and file names include the sample rate and length. Each HRIR is minimum-phase with the ear's delay added back as an exact fractional delay. Above the frequency the mesh is valid for, the spectrum continues smoothly into a rigid-sphere model, which has no pinna notches.</div>
+</section>
+
+</div>
+</div>
+
+<script type="text/plain" id="bemcore">
+// ---- BEM core: exterior Neumann (rigid) Helmholtz, constant triangles, collocation,
+// CHIEF over-determination, CGNR solve, reciprocity far-field HRTF.
+// Time convention e^{-i w t}; G = e^{ikr}/(4 pi r).
+// Unknown: total surface pressure p. Surface eq: 1/2 p - D p = G(x,s); CHIEF: -D p = G(z,s).
+// Far field (HRTF, normalised to free field at origin): H(d) = e^{-ik d.s} + sum p_j int (-ik d.n) e^{-ik d.y} dS
+
+var PROG=null, PR0=0, PR1=1;
+function prog(f){ if(PROG) PROG(PR0+(PR1-PR0)*Math.max(0,Math.min(1,f))); }
+const QUAD1 = [[1/3,1/3,1/3,1]];
+const QUAD3 = [[2/3,1/6,1/6,1/3],[1/6,2/3,1/6,1/3],[1/6,1/6,2/3,1/3]];
+const QUAD7 = (()=>{const a1=0.0597158717,b1=0.4701420641,w1=0.1323941527,a2=0.7974269853,b2=0.1012865073,w2=0.1259391805;
+  return [[1/3,1/3,1/3,0.225],[a1,b1,b1,w1],[b1,a1,b1,w1],[b1,b1,a1,w1],[a2,b2,b2,w2],[b2,a2,b2,w2],[b2,b2,a2,w2]];})();
+
+function bemPrepare(nodes, tris){
+  const N = tris.length/3;
+  const cen = new Float64Array(3*N), nrm = new Float64Array(3*N), area = new Float64Array(N), hsz = new Float64Array(N);
+  const q3 = new Float64Array(9*N), q7 = new Float64Array(21*N), vtx = new Float64Array(9*N);
+  for(let e=0;e<N;e++){
+    const a=tris[3*e],b=tris[3*e+1],c=tris[3*e+2];
+    const ax=nodes[3*a],ay=nodes[3*a+1],az=nodes[3*a+2];
+    const bx=nodes[3*b],by=nodes[3*b+1],bz=nodes[3*b+2];
+    const cx=nodes[3*c],cy=nodes[3*c+1],cz=nodes[3*c+2];
+    const ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az;
+    let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+    const l=Math.hypot(nx,ny,nz)||1e-30;
+    area[e]=0.5*l; nrm[3*e]=nx/l; nrm[3*e+1]=ny/l; nrm[3*e+2]=nz/l;
+    cen[3*e]=(ax+bx+cx)/3; cen[3*e+1]=(ay+by+cy)/3; cen[3*e+2]=(az+bz+cz)/3;
+    vtx.set([ax,ay,az,bx,by,bz,cx,cy,cz],9*e);
+    hsz[e]=Math.max(Math.hypot(ux,uy,uz),Math.hypot(vx,vy,vz),Math.hypot(cx-bx,cy-by,cz-bz));
+    for(let q=0;q<3;q++){const [l1,l2,l3]=QUAD3[q]; q3[9*e+3*q]=l1*ax+l2*bx+l3*cx; q3[9*e+3*q+1]=l1*ay+l2*by+l3*cy; q3[9*e+3*q+2]=l1*az+l2*bz+l3*cz;}
+    for(let q=0;q<7;q++){const [l1,l2,l3]=QUAD7[q]; q7[21*e+3*q]=l1*ax+l2*bx+l3*cx; q7[21*e+3*q+1]=l1*ay+l2*by+l3*cy; q7[21*e+3*q+2]=l1*az+l2*bz+l3*cz;}
+  }
+  return {N, cen, nrm, area, hsz, q3, q7, vtx};
+}
+
+// Adaptive near-field quadrature: split the triangle into 4 until every piece is
+// at least 1.6x its own size away from x (or depth limit). mode 0: dG/dn_y, mode 1: G.
+const AQ={re:0,im:0};
+function triAdapt(x0,x1,x2, ax,ay,az,bx,by,bz,cx,cy,cz, nx,ny,nz, k, mode, depth){
+  const gx=(ax+bx+cx)/3, gy=(ay+by+cy)/3, gz=(az+bz+cz)/3;
+  const h=Math.max(Math.hypot(bx-ax,by-ay,bz-az),Math.hypot(cx-bx,cy-by,cz-bz),Math.hypot(ax-cx,ay-cy,az-cz));
+  const dist=Math.hypot(x0-gx,x1-gy,x2-gz);
+  if(dist>1.6*h || depth>=5){
+    const ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az;
+    const A=0.5*Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx);
+    for(let q=0;q<7;q++){const Q=QUAD7[q]; const y0=Q[0]*ax+Q[1]*bx+Q[2]*cx, y1=Q[0]*ay+Q[1]*by+Q[2]*cy, y2=Q[0]*az+Q[1]*bz+Q[2]*cz;
+      const r0=x0-y0,r1=x1-y1,r2=x2-y2, r=Math.sqrt(r0*r0+r1*r1+r2*r2); if(r<1e-12) continue;
+      const kr=k*r, c=Math.cos(kr), sn=Math.sin(kr), w=Q[3]*A/(4*Math.PI);
+      if(mode===0){const f=w*(r0*nx+r1*ny+r2*nz)/(r*r*r); AQ.re+=f*(c+kr*sn); AQ.im+=f*(sn-kr*c);}
+      else {AQ.re+=w*c/r; AQ.im+=w*sn/r;}
+    }
+    return;
+  }
+  const abx=(ax+bx)/2,aby=(ay+by)/2,abz=(az+bz)/2, bcx=(bx+cx)/2,bcy=(by+cy)/2,bcz=(bz+cz)/2, cax=(cx+ax)/2,cay=(cy+ay)/2,caz=(cz+az)/2, d=depth+1;
+  triAdapt(x0,x1,x2, ax,ay,az,abx,aby,abz,cax,cay,caz, nx,ny,nz,k,mode,d);
+  triAdapt(x0,x1,x2, abx,aby,abz,bx,by,bz,bcx,bcy,bcz, nx,ny,nz,k,mode,d);
+  triAdapt(x0,x1,x2, cax,cay,caz,bcx,bcy,bcz,cx,cy,cz, nx,ny,nz,k,mode,d);
+  triAdapt(x0,x1,x2, abx,aby,abz,bcx,bcy,bcz,cax,cay,caz, nx,ny,nz,k,mode,d);
+}
+
+// integral over element e of dG(x,y)/dn_y ; returns [re,im]
+function dlInt(M, e, x0,x1,x2, k, out){
+  const d0=x0-M.cen[3*e], d1=x1-M.cen[3*e+1], d2=x2-M.cen[3*e+2];
+  const dist=Math.sqrt(d0*d0+d1*d1+d2*d2), h=M.hsz[e];
+  const nx=M.nrm[3*e], ny=M.nrm[3*e+1], nz=M.nrm[3*e+2], A=M.area[e];
+  let re=0, im=0;
+  let pts, nq, W, off;
+  if(dist < 2.5*h){ const v=M.vtx, o=9*e; AQ.re=0; AQ.im=0;
+    triAdapt(x0,x1,x2, v[o],v[o+1],v[o+2],v[o+3],v[o+4],v[o+5],v[o+6],v[o+7],v[o+8], nx,ny,nz, k, 0, 0);
+    out[0]=AQ.re; out[1]=AQ.im; return out; }
+  else if(dist < 6*h){ pts=M.q3; nq=3; W=QUAD3; off=9*e; }
+  else { // centroid
+    const r=dist, rn=d0*nx+d1*ny+d2*nz, kr=k*r, c=Math.cos(kr), s=Math.sin(kr);
+    const f=A*rn/(4*Math.PI*r*r*r);
+    // e^{ikr}(1-ikr) = (c+is)(1-ikr) = c+kr s + i(s - kr c)
+    out[0]=f*(c+kr*s); out[1]=f*(s-kr*c); return out;
+  }
+  for(let q=0;q<nq;q++){
+    const y0=pts[off+3*q], y1=pts[off+3*q+1], y2=pts[off+3*q+2];
+    const r0=x0-y0, r1=x1-y1, r2=x2-y2; const r=Math.sqrt(r0*r0+r1*r1+r2*r2);
+    if(r<1e-12) continue;
+    const rn=r0*nx+r1*ny+r2*nz, kr=k*r, c=Math.cos(kr), s=Math.sin(kr);
+    const f=W[q][3]*A*rn/(4*Math.PI*r*r*r);
+    re+=f*(c+kr*s); im+=f*(s-kr*c);
+  }
+  out[0]=re; out[1]=im; return out;
+}
+
+// integral over element e of G(x,y) dS_y ; self=true when x is e's centroid
+function slInt(M, e, x0,x1,x2, k, self, out){
+  const A=M.area[e];
+  const d0=x0-M.cen[3*e], d1=x1-M.cen[3*e+1], d2=x2-M.cen[3*e+2];
+  const dist=Math.sqrt(d0*d0+d1*d1+d2*d2), h=M.hsz[e];
+  if(!self && dist>=6*M.hsz[e]){const kr=k*dist, f=A/(4*Math.PI*dist); out[0]=f*Math.cos(kr); out[1]=f*Math.sin(kr); return out;}
+  if(!self && dist<2.5*h){ const v=M.vtx, o=9*e; AQ.re=0; AQ.im=0;
+    triAdapt(x0,x1,x2, v[o],v[o+1],v[o+2],v[o+3],v[o+4],v[o+5],v[o+6],v[o+7],v[o+8], 0,0,0, k, 1, 0);
+    out[0]=AQ.re; out[1]=AQ.im; return out; }
+  let re=0, im=0; const off=21*e;
+  for(let q=0;q<7;q++){
+    const r0=x0-M.q7[off+3*q], r1=x1-M.q7[off+3*q+1], r2=x2-M.q7[off+3*q+2]; const r=Math.sqrt(r0*r0+r1*r1+r2*r2);
+    const w=QUAD7[q][3]*A/(4*Math.PI);
+    if(self){ // regular part (e^{ikr}-1)/r
+      if(r<1e-12){ im+=w*k; } else { re+=w*(Math.cos(k*r)-1)/r; im+=w*Math.sin(k*r)/r; }
+    } else { re+=w*Math.cos(k*r)/r; im+=w*Math.sin(k*r)/r; }
+  }
+  if(self){ // analytic int 1/r over flat triangle from interior in-plane point
+    const v=M.vtx, o=9*e; let I=0;
+    for(let i=0;i<3;i++){
+      const a=o+3*i, b=o+3*((i+1)%3);
+      const ax=v[a]-x0, ay=v[a+1]-x1, az=v[a+2]-x2, bx=v[b]-x0, by=v[b+1]-x1, bz=v[b+2]-x2;
+      let tx=bx-ax, ty=by-ay, tz=bz-az; const L=Math.hypot(tx,ty,tz); tx/=L; ty/=L; tz/=L;
+      const sm=ax*tx+ay*ty+az*tz, sp=bx*tx+by*ty+bz*tz, Rm=Math.hypot(ax,ay,az), Rp=Math.hypot(bx,by,bz);
+      const hx=ax-sm*tx, hy=ay-sm*ty, hz=az-sm*tz, hh=Math.hypot(hx,hy,hz);
+      I+=hh*Math.log((Rp+sp)/(Rm+sm));
+    }
+    re+=I/(4*Math.PI);
+  }
+  out[0]=re; out[1]=im; return out;
+}
+
+function greenAt(x0,x1,x2,s,k){const r=Math.hypot(x0-s[0],x1-s[1],x2-s[2]); const f=1/(4*Math.PI*r); return [f*Math.cos(k*r), f*Math.sin(k*r)];}
+
+const TBN=8192, TBC=new Float64Array(TBN+1), TBS=new Float64Array(TBN+1);
+for(let i=0;i<=TBN;i++){TBC[i]=Math.cos(2*Math.PI*i/TBN); TBS[i]=Math.sin(2*Math.PI*i/TBN);}
+// Assemble M x N (M = N + nChief) matrix into Float32 re/im (row-major)
+function bemAssemble(M, chief, k, Are, Aim, rows){
+  const N=M.N, tmp=[0,0], cen=M.cen, nrm=M.nrm, area=M.area, hsz=M.hsz, i4p=1/(4*Math.PI);
+  for(let i=0;i<rows;i++){
+    let x0,x1,x2; const isS = i<N;
+    if(isS){x0=cen[3*i];x1=cen[3*i+1];x2=cen[3*i+2];}
+    else {const c=i-N; x0=chief[3*c];x1=chief[3*c+1];x2=chief[3*c+2];}
+    if((i&31)===0) prog(i/rows);
+    const base=i*N, wgt=isS?1:Math.sqrt(N/(rows-N));
+    for(let j=0;j<N;j++){
+      if(isS && j===i){ Are[base+j]=0.5; Aim[base+j]=0; continue; }
+      const d0=x0-cen[3*j], d1=x1-cen[3*j+1], d2=x2-cen[3*j+2], r2=d0*d0+d1*d1+d2*d2, h=hsz[j];
+      if(r2>=36*h*h){
+        const r=Math.sqrt(r2), rn=d0*nrm[3*j]+d1*nrm[3*j+1]+d2*nrm[3*j+2], kr=k*r;
+        let u=kr*TBN/(2*Math.PI); u-=Math.floor(u/TBN)*TBN; const ii=u|0, fr=u-ii;
+        const c=TBC[ii]+fr*(TBC[ii+1]-TBC[ii]), s=TBS[ii]+fr*(TBS[ii+1]-TBS[ii]);
+        const f=-wgt*area[j]*rn*i4p/(r2*r);
+        Are[base+j]=f*(c+kr*s); Aim[base+j]=f*(s-kr*c);
+      } else {
+        dlInt(M,j,x0,x1,x2,k,tmp);
+        Are[base+j]=-wgt*tmp[0]; Aim[base+j]=-wgt*tmp[1];
+      }
+    }
+  }
+}
+
+function matvec(Are,Aim,rows,N,xr,xi,yr,yi){
+  for(let i=0;i<rows;i++){
+    let sr=0,si=0; const b=i*N;
+    for(let j=0;j<N;j++){const ar=Are[b+j],ai=Aim[b+j],vr=xr[j],vi=xi[j]; sr+=ar*vr-ai*vi; si+=ar*vi+ai*vr;}
+    yr[i]=sr; yi[i]=si;
+  }
+}
+function matvecH(Are,Aim,rows,N,xr,xi,yr,yi){ // y = A^H x
+  yr.fill(0); yi.fill(0);
+  for(let i=0;i<rows;i++){
+    const vr=xr[i],vi=xi[i], b=i*N;
+    for(let j=0;j<N;j++){const ar=Are[b+j],ai=-Aim[b+j]; yr[j]+=ar*vr-ai*vi; yi[j]+=ar*vi+ai*vr;}
+  }
+}
+
+function cgnr(Are,Aim,rows,N,br,bi,tol,maxit){
+  const xr=new Float64Array(N), xi=new Float64Array(N);
+  const rr=Float64Array.from(br), ri=Float64Array.from(bi);
+  const zr=new Float64Array(N), zi=new Float64Array(N), pr=new Float64Array(N), pi=new Float64Array(N);
+  const wr=new Float64Array(rows), wi=new Float64Array(rows);
+  matvecH(Are,Aim,rows,N,rr,ri,zr,zi); pr.set(zr); pi.set(zi);
+  let zz=0; for(let j=0;j<N;j++) zz+=zr[j]*zr[j]+zi[j]*zi[j];
+  const z0=zz; let it=0;
+  for(it=0;it<maxit && zz>tol*tol*z0;it++){
+    matvec(Are,Aim,rows,N,pr,pi,wr,wi);
+    let ww=0; for(let i=0;i<rows;i++) ww+=wr[i]*wr[i]+wi[i]*wi[i];
+    const al=zz/ww;
+    for(let j=0;j<N;j++){xr[j]+=al*pr[j]; xi[j]+=al*pi[j];}
+    for(let i=0;i<rows;i++){rr[i]-=al*wr[i]; ri[i]-=al*wi[i];}
+    matvecH(Are,Aim,rows,N,rr,ri,zr,zi);
+    let zn=0; for(let j=0;j<N;j++) zn+=zr[j]*zr[j]+zi[j]*zi[j];
+    const be=zn/zz; zz=zn;
+    for(let j=0;j<N;j++){pr[j]=zr[j]+be*pr[j]; pi[j]=zi[j]+be*pi[j];}
+    prog(Math.log(zz/z0)/Math.log(tol*tol));
+  }
+  let rn=0,bn=0; for(let i=0;i<rows;i++){rn+=rr[i]*rr[i]+ri[i]*ri[i]; bn+=br[i]*br[i]+bi[i]*bi[i];}
+  return {xr,xi,it,res:Math.sqrt(rn/bn)};
+}
+
+// Far-field HRTF for directions dirs (unit vectors, pointing from head toward source)
+function bemFarField(M, pr, pi, s, k, dirs, outRe, outIm, offset){
+  const N=M.N, nd=dirs.length/3;
+  for(let d=0;d<nd;d++){
+    const dx=dirs[3*d],dy=dirs[3*d+1],dz=dirs[3*d+2];
+    const ph=-k*(dx*s[0]+dy*s[1]+dz*s[2]);
+    let Fr=Math.cos(ph), Fi=Math.sin(ph);
+    for(let j=0;j<N;j++){
+      const dn=dx*M.nrm[3*j]+dy*M.nrm[3*j+1]+dz*M.nrm[3*j+2];
+      if(dn===0) continue;
+      let ir=0, ii=0; const o=9*j;
+      for(let q=0;q<3;q++){const a=-k*(dx*M.q3[o+3*q]+dy*M.q3[o+3*q+1]+dz*M.q3[o+3*q+2]); ir+=Math.cos(a); ii+=Math.sin(a);}
+      const f=M.area[j]/3; ir*=f; ii*=f;
+      // (-ik dn) * (ir + i ii) = k dn ii - i k dn ir
+      const cr=k*dn*ii, ci=-k*dn*ir;
+      Fr+=pr[j]*cr-pi[j]*ci; Fi+=pr[j]*ci+pi[j]*cr;
+    }
+    outRe[offset+d]=Fr; outIm[offset+d]=Fi;
+  }
+}
+
+// One full frequency solve. opts.ear = Int32Array of ear-patch elements (velocity source, blocked meatus) or
+// opts.src = point source position. Returns {hr,hi,it,res,pabs}
+function bemSolveFreq(M, chief, src, f, c, dirs, opts){
+  const k=2*Math.PI*f/c, N=M.N, rows=N+chief.length/3;
+  const Are=opts.Are||new Float32Array(rows*N), Aim=opts.Aim||new Float32Array(rows*N);
+  bemAssemble(M, chief, k, Are, Aim, rows);
+  const br=new Float64Array(rows), bi=new Float64Array(rows), tmp=[0,0];
+  const ear=opts.ear;
+  for(let i=0;i<rows;i++){
+    let x0,x1,x2; if(i<N){x0=M.cen[3*i];x1=M.cen[3*i+1];x2=M.cen[3*i+2];} else {const q=i-N; x0=chief[3*q];x1=chief[3*q+1];x2=chief[3*q+2];}
+    const wgt=i<N?1:Math.sqrt(N/(rows-N));
+    if(ear){ let sr=0,si=0; for(const j of ear){ slInt(M,j,x0,x1,x2,k,j===i,tmp); sr+=tmp[0]; si+=tmp[1]; } br[i]=-wgt*sr; bi[i]=-wgt*si; }
+    else { const g=greenAt(x0,x1,x2,src,k); br[i]=wgt*g[0]; bi[i]=wgt*g[1]; }
+  }
+  const sol=cgnr(Are,Aim,rows,N,br,bi,opts.tol||1e-6,opts.maxit||1500);
+  const nd=dirs.length/3, hr=new Float64Array(nd), hi=new Float64Array(nd);
+  if(ear){
+    // H = -[ sum p_j int(-ik d.n)e^{-ik d.y} - sum_ear int e^{-ik d.y} ] / Q
+    bemFarField(M, sol.xr, sol.xi, [0,0,0], k, dirs, hr, hi, 0); // includes +1 (incident term at origin) -> remove
+    let Q=0; for(const j of ear) Q+=M.area[j];
+    for(let d=0;d<nd;d++){
+      const dx=dirs[3*d],dy=dirs[3*d+1],dz=dirs[3*d+2];
+      let er=0, ei=0;
+      for(const j of ear){ const o=9*j; for(let q=0;q<3;q++){const a=-k*(dx*M.q3[o+3*q]+dy*M.q3[o+3*q+1]+dz*M.q3[o+3*q+2]); er+=M.area[j]/3*Math.cos(a); ei+=M.area[j]/3*Math.sin(a);} }
+      hr[d]=-((hr[d]-1)-er)/Q; hi[d]=-(hi[d]-ei)/Q;
+    }
+  } else bemFarField(M, sol.xr, sol.xi, src, k, dirs, hr, hi, 0);
+  const pabs=new Float32Array(N); for(let j=0;j<N;j++) pabs[j]=Math.hypot(sol.xr[j],sol.xi[j]);
+  return {hr,hi,it:sol.it,res:sol.res,pabs};
+}
+
+// Assemble once, solve for several ear patches (velocity sources). Returns array of {hr,hi,it,res,pabs}
+function bemSolveEars(M, chief, f, c, dirs, ears, Are, Aim, tol, maxit, itHint){
+  const k=2*Math.PI*f/c, N=M.N, rows=N+chief.length/3, tmp=[0,0], nd=dirs.length/3;
+  const wA=9, wE=Math.max(5,itHint||30), tot=wA+ears.length*wE;
+  PR0=0; PR1=wA/tot; bemAssemble(M, chief, k, Are, Aim, rows);
+  const out=[];
+  for(let ei=0;ei<ears.length;ei++){ const ear=ears[ei]; PR0=(wA+ei*wE)/tot; PR1=(wA+(ei+1)*wE)/tot;
+    const br=new Float64Array(rows), bi=new Float64Array(rows);
+    for(let i=0;i<rows;i++){
+      let x0,x1,x2; if(i<N){x0=M.cen[3*i];x1=M.cen[3*i+1];x2=M.cen[3*i+2];} else {const q=i-N; x0=chief[3*q];x1=chief[3*q+1];x2=chief[3*q+2];}
+      const wgt=i<N?1:Math.sqrt(N/(rows-N));
+      let sr=0,si=0; for(let a=0;a<ear.length;a++){const j=ear[a]; slInt(M,j,x0,x1,x2,k,j===i,tmp); sr+=tmp[0]; si+=tmp[1];}
+      br[i]=-wgt*sr; bi[i]=-wgt*si;
+    }
+    const sol=cgnr(Are,Aim,rows,N,br,bi,tol||1e-6,maxit||1500);
+    const hr=new Float64Array(nd), hi=new Float64Array(nd);
+    bemFarField(M, sol.xr, sol.xi, [0,0,0], k, dirs, hr, hi, 0);
+    let Q=0; for(let a=0;a<ear.length;a++) Q+=M.area[ear[a]];
+    for(let d=0;d<nd;d++){
+      const dx=dirs[3*d],dy=dirs[3*d+1],dz=dirs[3*d+2]; let er=0, ei=0;
+      for(let a=0;a<ear.length;a++){const j=ear[a], o=9*j; for(let q=0;q<3;q++){const ph=-k*(dx*M.q3[o+3*q]+dy*M.q3[o+3*q+1]+dz*M.q3[o+3*q+2]); er+=M.area[j]/3*Math.cos(ph); ei+=M.area[j]/3*Math.sin(ph);}}
+      hr[d]=-((hr[d]-1)-er)/Q; hi[d]=-(hi[d]-ei)/Q;
+    }
+    const pabs=new Float32Array(N); for(let j=0;j<N;j++) pabs[j]=Math.hypot(sol.xr[j],sol.xi[j]);
+    out.push({hr,hi,it:sol.it,res:sol.res,pabs});
+  }
+  return out;
+}
+
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {STLLoader} from 'three/addons/loaders/STLLoader.js';
+import {OBJLoader} from 'three/addons/loaders/OBJLoader.js';
+import {PLYLoader} from 'three/addons/loaders/PLYLoader.js';
+{
+const $=id=>document.getElementById(id);
+const C0=343;
+const S={raw:null, lm:{L:null,R:null,N:null}, frame:null, head:null, full:null, bem:null, isSphere:false, res:null, workers:[], pick:null};
+
+/* ---------- downloads ---------- */
+let DL=null;
+(async()=>{try{if(window.claude&&window.claude.use) DL=await window.claude.use('downloads');}catch(e){}})();
+async function save(name,text,mime){
+  if(DL){try{await DL.save({filename:name,data:text}); return true;}catch(e){const m=(e&&e.code==='declined')?'save was cancelled':'save failed: '+(e&&(e.message||e.code)||e); log(name+': '+m); throw new Error(m);}}
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:mime||'application/octet-stream'})); a.download=name; document.body.append(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000); return true;
+}
+const OK_EXT=new Set('gif png jpg jpeg webp mp4 webm mov txt json md docx pptx epub csv ttf html svg pdf xlsx zip fig ics mp3 m4a tif tiff otf woff2 psd ai sketch step stp stl'.split(' '));
+const CRC=(()=>{const t=new Uint32Array(256); for(let n=0;n<256;n++){let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0;} return t;})();
+function crc32(u){let c=0xFFFFFFFF; for(let i=0;i<u.length;i++) c=CRC[(c^u[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0;}
+function zipStore(files){ const enc=new TextEncoder(), parts=[], central=[]; let off=0;
+  for(const f of files){ const data=typeof f.data==='string'?enc.encode(f.data):f.data, name=enc.encode(f.name), crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30)); h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x0800,true); h.setUint16(12,0x21,true); h.setUint32(14,crc,true); h.setUint32(18,data.length,true); h.setUint32(22,data.length,true); h.setUint16(26,name.length,true);
+    parts.push(new Uint8Array(h.buffer),name,data);
+    const c=new DataView(new ArrayBuffer(46)); c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint16(8,0x0800,true); c.setUint16(14,0x21,true); c.setUint32(16,crc,true); c.setUint32(20,data.length,true); c.setUint32(24,data.length,true); c.setUint16(28,name.length,true); c.setUint32(42,off,true);
+    central.push(new Uint8Array(c.buffer),name); off+=30+name.length+data.length; }
+  const cd=central.reduce((a,u)=>a+u.length,0), e=new DataView(new ArrayBuffer(22)); e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,cd,true); e.setUint32(16,off,true);
+  const all=[...parts,...central,new Uint8Array(e.buffer)], out=new Uint8Array(all.reduce((a,u)=>a+u.length,0)); let p=0; for(const u of all){out.set(u,p); p+=u.length;} return out; }
+async function saveFiles(base,files){ // published page: only some extensions allowed, so bundle the rest in a zip
+  if(!DL){ for(const f of files) await save(f.name,f.data,f.mime); return; }
+  const ext=n=>n.split('.').pop().toLowerCase();
+  if(files.length===1&&OK_EXT.has(ext(files[0].name))) return save(files[0].name,files[0].data,files[0].mime);
+  return save(base+'.zip',zipStore(files),'application/zip'); }
+function log(s){const l=$('log'); l.textContent+=s+'\n'; l.scrollTop=l.scrollHeight;}
+
+/* ---------- 3D viewer ---------- */
+const view=$('view');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(2,devicePixelRatio)); view.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(35,1,0.001,50); camera.up.set(0,0,1); camera.position.set(1,0.6,0.4);
+const controls=new OrbitControls(camera,renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x445566,1.1));
+const dl=new THREE.DirectionalLight(0xffffff,1.4); camera.add(dl); dl.position.set(0.3,0.5,1); scene.add(camera);
+const grp=new THREE.Group(); scene.add(grp);
+let scanMesh=null, bemMesh=null, pMesh=null, arrow=null, axes=null; const marks={};
+const render=()=>renderer.render(scene,camera);
+controls.addEventListener('change',render);
+const ro=new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight; renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); render();}); ro.observe(view);
+function fit(V){let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9]; for(let i=0;i<V.length;i+=3) for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],V[i+k]);mx[k]=Math.max(mx[k],V[i+k]);}
+  const c=new THREE.Vector3((mn[0]+mx[0])/2,(mn[1]+mx[1])/2,(mn[2]+mx[2])/2), r=Math.hypot(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2])/2;
+  controls.target.copy(c); camera.position.copy(c).add(new THREE.Vector3(1.6*r*2.2,1.0*r*2.2,0.5*r*2.2)); camera.near=r/200; camera.far=r*50; camera.updateProjectionMatrix(); controls.update(); render();}
+function geom(V,F){const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(V),3)); g.setIndex(new THREE.BufferAttribute(F instanceof Uint32Array?F:Uint32Array.from(F),1)); g.computeVertexNormals(); return g;}
+function setScan(V,F){ if(scanMesh){grp.remove(scanMesh);scanMesh.geometry.dispose();}
+  scanMesh=new THREE.Mesh(geom(V,F),new THREE.MeshStandardMaterial({color:0xcdb8a2,roughness:.8,side:THREE.DoubleSide})); grp.add(scanMesh); }
+function setMode(m){ for(const [id,k] of [['vScan','s'],['vBem','b'],['vP','p']]) $(id).setAttribute('aria-pressed',String(m===k));
+  if(scanMesh) scanMesh.visible=m==='s'; if(bemMesh) bemMesh.visible=m==='b'; if(pMesh) pMesh.visible=m==='p'; render(); }
+$('vScan').onclick=()=>setMode('s'); $('vBem').onclick=()=>{if(bemMesh)setMode('b');}; $('vP').onclick=()=>{if(S.res){buildPMesh();setMode('p');}};
+function mark(key,p,color){ if(!marks[key]){marks[key]=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color})); grp.add(marks[key]);}
+  const s=S.scaleRef||0.004; marks[key].scale.setScalar(s); marks[key].position.set(p[0],p[1],p[2]); marks[key].visible=true; }
+
+/* ---------- picking ---------- */
+const ray=new THREE.Raycaster(); let downXY=null;
+renderer.domElement.addEventListener('pointerdown',e=>{downXY=[e.clientX,e.clientY];});
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(!S.pick||!scanMesh||!downXY||Math.hypot(e.clientX-downXY[0],e.clientY-downXY[1])>4) return;
+  const r=renderer.domElement.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);
+  const hit=ray.intersectObject(scanMesh)[0]; if(!hit) return;
+  const p=[hit.point.x,hit.point.y,hit.point.z];
+  S.lm[S.pick]=S.frame? toRaw(p):p; S.pick=null; for(const b of ['pkL','pkR','pkN']) $(b).classList.remove('pri');
+  afterLandmarks();
+});
+for(const [b,k] of [['pkL','L'],['pkR','R'],['pkN','N']]) $(b).onclick=()=>{ if(!S.raw) return; S.pick=k; for(const x of ['pkL','pkR','pkN']) $(x).classList.toggle('pri',x===b); $('hud').textContent='Click the scan to place: '+{L:'left ear canal entrance',R:'right ear canal entrance',N:'nose tip'}[k]; };
+
+/* ---------- loading ---------- */
+function weld(pos,idx){ // pos Float32/64 flat, idx or null
+  const n=pos.length/3; let mn=Infinity,mx=-Infinity; for(let i=0;i<pos.length;i++){if(pos[i]<mn)mn=pos[i]; if(pos[i]>mx)mx=pos[i];}
+  const q=(mx-mn)*1e-6||1e-9, map=new Map(), V=[], remap=new Int32Array(n);
+  for(let i=0;i<n;i++){const k=Math.round(pos[3*i]/q)+','+Math.round(pos[3*i+1]/q)+','+Math.round(pos[3*i+2]/q); let id=map.get(k);
+    if(id===undefined){id=V.length/3; map.set(k,id); V.push(pos[3*i],pos[3*i+1],pos[3*i+2]);} remap[i]=id;}
+  const m=idx?idx.length:n, F=[]; for(let t=0;t<m;t+=3){const a=remap[idx?idx[t]:t],b=remap[idx?idx[t+1]:t+1],c=remap[idx?idx[t+2]:t+2]; if(a!==b&&b!==c&&a!==c)F.push(a,b,c);}
+  return {V:Float64Array.from(V),F:Int32Array.from(F)};
+}
+$('file').onchange=async e=>{
+  const f=e.target.files[0]; if(!f) return; $('scanStat').textContent='Reading '+f.name+' …';
+  await new Promise(r=>setTimeout(r,20));
+  try{
+    const buf=await f.arrayBuffer(), ext=f.name.split('.').pop().toLowerCase(); let pos=null, idx=null;
+    if(ext==='stl'){pos=new STLLoader().parse(buf).attributes.position.array;}
+    else if(ext==='ply'){const g=new PLYLoader().parse(buf); pos=g.attributes.position.array; idx=g.index?g.index.array:null;}
+    else if(ext==='obj'){const o=new OBJLoader().parse(new TextDecoder().decode(buf)); const parts=[]; o.traverse(c=>{if(c.isMesh){const g=c.geometry.index?c.geometry.toNonIndexed():c.geometry; parts.push(g.attributes.position.array);}});
+      const tot=parts.reduce((s,p)=>s+p.length,0); pos=new Float32Array(tot); let o2=0; for(const p of parts){pos.set(p,o2);o2+=p.length;}}
+    else throw new Error('Unsupported file type');
+    const w=weld(pos,idx); S.rawUnits=w; S.isSphere=false; $('asis').checked=false; $('units').value='auto'; loadRaw(f.name);
+  }catch(err){$('scanStat').textContent='Could not read file: '+err.message;}
+};
+$('units').onchange=()=>{ if(S.rawUnits && !S.isSphere){ const old=S.unitScale, lm=S.lm; loadRaw(S.rawName); const r=S.unitScale/old;
+  for(const k of ['L','R','N']) if(lm[k]) S.lm[k]=lm[k].map(x=>x*r); afterLandmarks(); } };
+function loadRaw(name){
+  S.rawName=name; const {V,F}=S.rawUnits; let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+  for(let i=0;i<V.length;i+=3) for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],V[i+k]);mx[k]=Math.max(mx[k],V[i+k]);}
+  const D=Math.max(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2]);
+  let sc=$('units').value==='auto'? (D>100?0.001:D>3?0.01:1) : +$('units').value;
+  S.unitScale=sc; const Vm=new Float64Array(V.length); for(let i=0;i<V.length;i++) Vm[i]=V[i]*sc;
+  S.raw={V:Vm,F}; S.lm={L:null,R:null,N:null}; S.frame=null; S.head=null; S.full=null; clearBem(); S.scaleRef=D*sc/120;
+  for(const k in marks) marks[k].visible=false; if(arrow) arrow.visible=false; if(axes) axes.visible=false;
+  setScan(Vm,F); setMode('s'); fit(Vm);
+  const dims=[0,1,2].map(k=>((mx[k]-mn[k])*sc*1000).toFixed(0)).join(' × ');
+  $('scanStat').textContent=`${name}\n${(Vm.length/3).toLocaleString()} vertices, ${(F.length/3).toLocaleString()} triangles\nSize ${dims} mm (units: ${sc===0.001?'mm':sc===0.01?'cm':sc===1?'m':'inch'})`;
+  $('hud').textContent='Place the three landmarks';
+  updateButtons(); afterLandmarks();
+}
+$('demo').onclick=()=>{ const a=0.0875, s=icosphere(4,a); S.rawUnits={V:s.V,F:s.F}; S.isSphere=true; $('units').value='1'; loadRaw('Test sphere, radius 87.5 mm');
+  S.lm={L:[0,a,0],R:[0,-a,0],N:[a,0,0]}; $('asis').checked=true; $('f1').value=6000; $('fEar').value=6000; afterLandmarks(); };
+
+/* ---------- head frame ---------- */
+function sub(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];} function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+function nrmz(a){const l=Math.hypot(...a);return [a[0]/l,a[1]/l,a[2]/l];} function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function toHead(p){const f=S.frame, d=sub(p,f.O); return [dot(d,f.ex),dot(d,f.ey),dot(d,f.ez)];}
+function toRaw(p){const f=S.frame; return [0,1,2].map(k=>f.O[k]+p[0]*f.ex[k]+p[1]*f.ey[k]+p[2]*f.ez[k]);}
+function afterLandmarks(){
+  const {L,R,N}=S.lm; const lmS=[];
+  if(L&&R&&N){
+    const O=[(L[0]+R[0])/2,(L[1]+R[1])/2,(L[2]+R[2])/2], ey=nrmz(sub(L,R)); let v=sub(N,O); const t=dot(v,ey); v=[v[0]-t*ey[0],v[1]-t*ey[1],v[2]-t*ey[2]];
+    const ex=nrmz(v), ez=cross(ex,ey); S.frame={O,ex,ey,ez};
+    const V=S.raw.V, H=new Float64Array(V.length); let zs=0;
+    for(let i=0;i<V.length;i+=3){const h=toHead([V[i],V[i+1],V[i+2]]); H[i]=h[0];H[i+1]=h[1];H[i+2]=h[2]; zs+=h[2];}
+    S.head={V:H,F:S.raw.F}; setScan(H,S.raw.F); setMode('s'); fit(H); clearBem();
+    S.earL=toHead(L); S.earR=toHead(R); mark('L',S.earL,0x1f5fd1); mark('R',S.earR,0xd1621f); mark('N',toHead(N),0xe0115f);
+    if(!axes){axes=new THREE.AxesHelper(0.15); grp.add(axes);} axes.visible=true;
+    const dEar=Math.hypot(...sub(L,R))*1000;
+    lmS.push(`Head frame set. Ear-to-ear ${dEar.toFixed(0)} mm.`);
+    if(zs/(V.length/3)>0.17*Math.hypot(...sub(L,R))) lmS.push('⚠ Most of the mesh is above the ear axis. Are left and right swapped?');
+    S.scaleBad=false;
+    if(dEar<100||dEar>230){ const names={0.001:'mm',0.01:'cm',1:'m',0.0254:'inch'}; let sug=null;
+      for(const u of [0.001,0.01,1,0.0254]){const d=dEar*u/S.unitScale; if(d>=110&&d<=230){sug=names[u];break;}}
+      lmS.push(`⚠ ${dEar>1000?(dEar/1000).toFixed(1)+' m':dEar.toFixed(0)+' mm'} between the ears is not a human head.`+(sug?` The scan is probably in ${sug}: set Scan units to ${sug} (your landmarks are kept).`:' Check the scan units.'));
+      if(dEar<60||dEar>400){S.scaleBad=true; lmS.push('Building is blocked until the scale is right.');} }
+    $('hud').textContent='Red = x (front), green = y (left), blue = z (up)'; updateArrow();
+  } else {
+    for(const k of ['L','R','N']) if(S.lm[k]) mark(k,S.lm[k],{L:0x1f5fd1,R:0xd1621f,N:0xe0115f}[k]);
+    lmS.push(['L','R','N'].map(k=>({L:'Left ear',R:'Right ear',N:'Nose'}[k])+(S.lm[k]?' ✓':' –')).join('   '));
+  }
+  $('lmStat').textContent=lmS.join('\n'); updateButtons(); updateZones();
+}
+
+/* ---------- mesh processing ---------- */
+function vertexNormals(V,F){const n=new Float64Array(V.length); for(let t=0;t<F.length;t+=3){const a=3*F[t],b=3*F[t+1],c=3*F[t+2];
+  const u=[V[b]-V[a],V[b+1]-V[a+1],V[b+2]-V[a+2]], v=[V[c]-V[a],V[c+1]-V[a+1],V[c+2]-V[a+2]], x=cross(u,v); for(const i of [a,b,c]){n[i]+=x[0];n[i+1]+=x[1];n[i+2]+=x[2];}}
+  for(let i=0;i<n.length;i+=3){const l=Math.hypot(n[i],n[i+1],n[i+2])||1; n[i]/=l;n[i+1]/=l;n[i+2]/=l;} return n;}
+function components(F,nv){ // union-find over vertices
+  const p=new Int32Array(nv); for(let i=0;i<nv;i++)p[i]=i; const f=x=>{while(p[x]!==x){p[x]=p[p[x]];x=p[x];}return x;};
+  for(let t=0;t<F.length;t+=3){const a=f(F[t]),b=f(F[t+1]),c=f(F[t+2]); p[b]=a; p[f(c)]=a;} return f;}
+function keepLargest(V,F){const f=components(F,V.length/3), cnt=new Map(); for(let t=0;t<F.length;t+=3){const r=f(F[t]); cnt.set(r,(cnt.get(r)||0)+1);}
+  let best=-1,bc=0; for(const [r,c] of cnt) if(c>bc){bc=c;best=r;} const G=[]; for(let t=0;t<F.length;t+=3) if(f(F[t])===best) G.push(F[t],F[t+1],F[t+2]);
+  return {V, F:Int32Array.from(G), removed:cnt.size-1};}
+function boundaryLoops(F,nv){
+  const he=new Set(); for(let t=0;t<F.length;t+=3) for(let k=0;k<3;k++) he.add(F[t+k]*nv+F[t+(k+1)%3]);
+  const next=new Map(); for(let t=0;t<F.length;t+=3) for(let k=0;k<3;k++){const a=F[t+k],b=F[t+(k+1)%3]; if(!he.has(b*nv+a)){ if(!next.has(a)) next.set(a,[]); next.get(a).push(b);} }
+  const loops=[]; for(const [s] of next){ while(next.has(s)&&next.get(s).length){ const L=[s]; let cur=s, ok=false;
+      for(let g=0;g<2e6;g++){const arr=next.get(cur); if(!arr||!arr.length) break; const nx=arr.pop(); if(!arr.length) next.delete(cur); if(nx===s){ok=true;break;} L.push(nx); cur=nx;}
+      if(ok&&L.length>=3) loops.push(L);} }
+  return loops;}
+function fillHoles(V,F,sizeFn,fan){
+  const nv=V.length/3, loops=boundaryLoops(F,nv); const NV=Array.from(V), NF=Array.from(F); let maxR=0;
+  for(const L of loops){ const n=L.length; let C=[0,0,0]; for(const v of L){C[0]+=V[3*v];C[1]+=V[3*v+1];C[2]+=V[3*v+2];} C=C.map(x=>x/n);
+    let R=0; for(const v of L) R=Math.max(R,Math.hypot(V[3*v]-C[0],V[3*v+1]-C[1],V[3*v+2]-C[2])); maxR=Math.max(maxR,R);
+    const m=fan?1:Math.max(1,Math.min(60,Math.ceil(R/(0.5*sizeFn(C[0],C[1],C[2])))));
+    let outer=L.slice();
+    for(let r=1;r<m;r++){ const inner=L.map(v=>{const id=NV.length/3, t=r/m; NV.push(V[3*v]+(C[0]-V[3*v])*t,V[3*v+1]+(C[1]-V[3*v+1])*t,V[3*v+2]+(C[2]-V[3*v+2])*t); return id;});
+      for(let i=0;i<n;i++){const o0=outer[i],o1=outer[(i+1)%n],i0=inner[i],i1=inner[(i+1)%n]; NF.push(o1,o0,i0, o1,i0,i1);} outer=inner; }
+    const cid=NV.length/3; NV.push(...C); for(let i=0;i<n;i++) NF.push(outer[(i+1)%n],outer[i],cid);
+  }
+  return {V:Float64Array.from(NV),F:Int32Array.from(NF),holes:loops.length,maxR};
+}
+function cluster(V,F,sizeFn,hEar){
+  const nv=V.length/3, vn=vertexNormals(V,F), cells=new Map(), rep=new Int32Array(nv); const sx=[],sy=[],sz=[],cn=[];
+  const lg=Math.log(1.25);
+  for(let i=0;i<nv;i++){const x=V[3*i],y=V[3*i+1],z=V[3*i+2]; const L=Math.max(0,Math.round(Math.log(sizeFn(x,y,z)/hEar)/lg)), cs=hEar*Math.pow(1.25,L);
+    const key=L+','+Math.floor(x/cs)+','+Math.floor(y/cs)+','+Math.floor(z/cs); let lst=cells.get(key); if(!lst){lst=[];cells.set(key,lst);}
+    const nx=vn[3*i],ny=vn[3*i+1],nz=vn[3*i+2]; let id=-1; for(const r of lst) if(r.nx*nx+r.ny*ny+r.nz*nz>-0.3){id=r.id;break;}
+    if(id<0){id=cn.length; lst.push({id,nx,ny,nz}); sx.push(0);sy.push(0);sz.push(0);cn.push(0);} sx[id]+=x;sy[id]+=y;sz[id]+=z;cn[id]++; rep[i]=id;}
+  const NV=new Float64Array(3*cn.length); for(let i=0;i<cn.length;i++){NV[3*i]=sx[i]/cn[i];NV[3*i+1]=sy[i]/cn[i];NV[3*i+2]=sz[i]/cn[i];}
+  const NF=[]; for(let t=0;t<F.length;t+=3){const a=rep[F[t]],b=rep[F[t+1]],c=rep[F[t+2]]; if(a!==b&&b!==c&&a!==c) NF.push(a,b,c);}
+  return {V:NV,F:Int32Array.from(NF)};
+}
+function cleanup(V,F){
+  const nv=V.length/3; let G=[]; const seen=new Map();
+  for(let t=0;t<F.length;t+=3){const a=F[t],b=F[t+1],c=F[t+2]; const ar=Math.hypot(...cross(sub([V[3*b],V[3*b+1],V[3*b+2]],[V[3*a],V[3*a+1],V[3*a+2]]),sub([V[3*c],V[3*c+1],V[3*c+2]],[V[3*a],V[3*a+1],V[3*a+2]])));
+    if(ar<1e-14) continue; const k=[a,b,c].sort((x,y)=>x-y).join(','); let l=seen.get(k); if(!l){l=[];seen.set(k,l);} l.push(G.length/3); G.push(a,b,c);}
+  const kill=new Set(); const par=i=>{const a=G[3*i],b=G[3*i+1],c=G[3*i+2]; return (a<b&&b<c)||(b<c&&c<a)||(c<a&&a<b);};
+  for(const [,l] of seen) if(l.length>1){ const P=l.filter(par), Q=l.filter(i=>!par(i)); const m=Math.min(P.length,Q.length);
+    for(let i=0;i<m;i++){kill.add(P[i]);kill.add(Q[i]);} for(const R of [P.slice(m),Q.slice(m)]) for(let i=1;i<R.length;i++) kill.add(R[i]); }
+  let H=[]; for(let i=0;i<G.length/3;i++) if(!kill.has(i)) H.push(G[3*i],G[3*i+1],G[3*i+2]);
+  // orientation BFS over manifold edges
+  const nf=H.length/3, emap=new Map(); const ek=(a,b)=>a<b?a*nv+b:b*nv+a;
+  for(let f=0;f<nf;f++) for(let k=0;k<3;k++){const key=ek(H[3*f+k],H[3*f+(k+1)%3]); let l=emap.get(key); if(!l){l=[];emap.set(key,l);} l.push(f);}
+  let nonman=0, bnd=0; for(const [,l] of emap){ if(l.length>2) nonman++; else if(l.length===1) bnd++; }
+  const st=new Int8Array(nf), comp=new Int32Array(nf).fill(-1); let nc=0;
+  const hasDir=(f,a,b)=>{for(let k=0;k<3;k++) if(H[3*f+k]===a&&H[3*f+(k+1)%3]===b) return true; return false;};
+  const flip=f=>{const t=H[3*f+1];H[3*f+1]=H[3*f+2];H[3*f+2]=t;};
+  for(let s=0;s<nf;s++){ if(comp[s]>=0) continue; comp[s]=nc; const q=[s];
+    while(q.length){const f=q.pop(); for(let k=0;k<3;k++){const a=H[3*f+k],b=H[3*f+(k+1)%3], l=emap.get(ek(a,b)); if(l.length!==2) continue; const g=l[0]===f?l[1]:l[0]; if(comp[g]>=0) continue;
+      comp[g]=nc; if(hasDir(g,a,b)) flip(g); q.push(g);}} nc++; }
+  const vol=new Float64Array(nc); for(let f=0;f<nf;f++){const a=3*H[3*f],b=3*H[3*f+1],c=3*H[3*f+2]; vol[comp[f]]+=dot([V[a],V[a+1],V[a+2]],cross([V[b],V[b+1],V[b+2]],[V[c],V[c+1],V[c+2]]))/6;}
+  for(let f=0;f<nf;f++) if(vol[comp[f]]<0) flip(f);
+  let badOri=0; for(const [,l] of emap){ if(l.length!==2) continue; const f=l[0],g=l[1]; for(let k=0;k<3;k++){const a=H[3*f+k],b=H[3*f+(k+1)%3]; if(hasDir(g,a,b)) badOri++;} }
+  // drop unused vertices
+  const used=new Int32Array(nv).fill(-1); const NV=[]; for(let i=0;i<H.length;i++){const v=H[i]; if(used[v]<0){used[v]=NV.length/3; NV.push(V[3*v],V[3*v+1],V[3*v+2]);} H[i]=used[v];}
+  return {V:Float64Array.from(NV),F:Int32Array.from(H),nonman,bnd,badOri,comps:nc,volume:vol.reduce((s,x)=>s+Math.abs(x),0)};
+}
+function repairNM(B,sizeFn,log){
+  for(let it=0;it<6&&(B.nonman>0||B.bnd>0);it++){
+    const V=B.V, F=B.F, nv=V.length/3, nf=F.length/3, em=new Map(); const ek=(a,b)=>a<b?a*nv+b:b*nv+a;
+    for(let f=0;f<nf;f++) for(let k=0;k<3;k++){const key=ek(F[3*f+k],F[3*f+(k+1)%3]); em.set(key,(em.get(key)||0)+1);}
+    const bad=new Uint8Array(nv); for(const [key,c] of em) if(c>2){bad[Math.floor(key/nv)]=1; bad[key%nv]=1;}
+    // grow the bad region by `it` rings so stubborn spots get a wider patch
+    for(let g=0;g<it;g++){const nb=bad.slice(); for(let f=0;f<nf;f++){const a=F[3*f],b=F[3*f+1],c=F[3*f+2]; if(bad[a]||bad[b]||bad[c]){nb[a]=nb[b]=nb[c]=1;}} bad.set(nb);}
+    const G=[]; for(let f=0;f<nf;f++){const a=F[3*f],b=F[3*f+1],c=F[3*f+2]; if(!(bad[a]||bad[b]||bad[c])) G.push(a,b,c);}
+    let k=keepLargest(V,Int32Array.from(G)); const fh=fillHoles(V,k.F,sizeFn,true); B=cleanup(fh.V,fh.F);
+    if(log) log(`repair pass ${it+1}: ${B.nonman} non-manifold, ${B.bnd} open edges`);
+  }
+  return B;
+}
+function triInfo(V,F){const n=F.length/3, cen=new Float64Array(3*n), h=new Float64Array(n);
+  for(let t=0;t<n;t++){const a=3*F[3*t],b=3*F[3*t+1],c=3*F[3*t+2]; for(let k=0;k<3;k++) cen[3*t+k]=(V[a+k]+V[b+k]+V[c+k])/3;
+    h[t]=(Math.hypot(V[a]-V[b],V[a+1]-V[b+1],V[a+2]-V[b+2])+Math.hypot(V[b]-V[c],V[b+1]-V[c+1],V[b+2]-V[c+2])+Math.hypot(V[c]-V[a],V[c+1]-V[a+1],V[c+2]-V[a+2]))/3;}
+  return {cen,h,n};}
+function earPatch(info,p,r){const out=[]; let best=0,bd=1e9; for(let t=0;t<info.n;t++){const d=Math.hypot(info.cen[3*t]-p[0],info.cen[3*t+1]-p[1],info.cen[3*t+2]-p[2]); if(d<r) out.push(t); if(d<bd){bd=d;best=t;}}
+  return {els:Int32Array.from(out.length?out:[best]), dist:bd};}
+function insideTest(V,F,p){ // ray parity, slightly tilted ray
+  const d=nrmz([0.1234,0.2345,0.9643]); let cnt=0;
+  for(let t=0;t<F.length;t+=3){const a=3*F[t],b=3*F[t+1],c=3*F[t+2];
+    const e1=[V[b]-V[a],V[b+1]-V[a+1],V[b+2]-V[a+2]], e2=[V[c]-V[a],V[c+1]-V[a+1],V[c+2]-V[a+2]], h=cross(d,e2), det=dot(e1,h); if(Math.abs(det)<1e-18) continue;
+    const s=[p[0]-V[a],p[1]-V[a+1],p[2]-V[a+2]], u=dot(s,h)/det; if(u<0||u>1) continue; const q=cross(s,e1), v=dot(d,q)/det; if(v<0||u+v>1) continue; if(dot(e2,q)/det>0) cnt++;}
+  return cnt%2===1;}
+function chiefPoints(V,F,info,want,minD){
+  let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9]; for(let i=0;i<V.length;i+=3) for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],V[i+k]);mx[k]=Math.max(mx[k],V[i+k]);}
+  const pts=[]; let seed=12345; const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff;};
+  for(let tries=0;tries<4000&&pts.length<want;tries++){
+    const p= tries===0?[0,0,0]:[0,1,2].map(k=>mn[k]+(mx[k]-mn[k])*rnd());
+    let dmin=1e9; for(let t=0;t<info.n;t++){const d=Math.hypot(info.cen[3*t]-p[0],info.cen[3*t+1]-p[1],info.cen[3*t+2]-p[2]); if(d<dmin)dmin=d;}
+    if(dmin<minD) continue; if(!insideTest(V,F,p)) continue; pts.push(...p);}
+  return Float64Array.from(pts);}
+function clearBem(){ S.bemSig=null; S.bem=null; S.res=null; if(bemMesh){grp.remove(bemMesh);bemMesh=null;} if(pMesh){grp.remove(pMesh);pMesh=null;} $('meshStat').textContent=''; updateButtons(); }
+
+function zones(){ const fEar=+$('fEar').value, cpe=+$('cpe').value, hEar=C0/(cpe*fEar);
+  return {hEar, hIn:Math.min(hEar,+$('hIn').value/1000), ax:+$('pW').value/2000, ay:+$('pD').value/2000, az:+$('pH').value/2000, up:+$('pUp').value/1000, back:+$('pBack').value/1000,
+    r0:+$('r0').value/1000, g:+$('grow').value, hFar:Math.max(hEar,+$('hFar').value/1000), fEar, cpe}; }
+function pinnaCentres(Z){ return [S.earL,S.earR].map(e=>[e[0]-Z.back,e[1],e[2]+Z.up]); }
+function makeSizeFn(Z){ const [cL,cR]=pinnaCentres(Z), eL=S.earL, eR=S.earR;
+  const pin=(x,y,z)=>Math.min(Math.hypot((x-cL[0])/Z.ax,(y-cL[1])/Z.ay,(z-cL[2])/Z.az),Math.hypot((x-cR[0])/Z.ax,(y-cR[1])/Z.ay,(z-cR[2])/Z.az));
+  const fn=(x,y,z)=>{ if(pin(x,y,z)<1) return Z.hIn; const d=Math.min(Math.hypot(x-eL[0],y-eL[1],z-eL[2]),Math.hypot(x-eR[0],y-eR[1],z-eR[2]));
+    return d<Z.r0?Z.hEar:Math.min(Z.hFar,Z.hEar+(d-Z.r0)*Z.g); };
+  fn.pin=pin; return fn; }
+const zoneMeshes=[];
+function zoneSig(){ return ['hIn','pH','pW','pD','pUp','pBack','fEar','r0','grow','hFar','cpe','rPatch','asis','keepBig'].map(id=>$(id).type==='checkbox'?$(id).checked:$(id).value).join('|'); }
+function updateZones(){ const Z=zones(), reach=Math.max(Z.az+Math.abs(Z.up),Z.ax+Math.abs(Z.back),Z.ay);
+  const lines=[`Pinna zones (ovals ${$('pW').value} × ${$('pH').value} × ${$('pD').value} mm): ${(Z.hIn*1000).toFixed(1)} mm elements.`,
+    `Mid zone to ${$('r0').value} mm from each canal: ${(Z.hEar*1000).toFixed(1)} mm elements (from “valid up to” ${Z.fEar} Hz).`,
+    `Beyond: growing ${Z.g} mm per mm to ${(Z.hFar*1000).toFixed(0)} mm.`];
+  if(Z.r0<=reach) lines.push(`⚠ The mid zone (${$('r0').value} mm) doesn't reach past the pinna ovals (up to ${(reach*1000).toFixed(0)} mm from the canal), so it has almost no effect. Make it larger.`);
+  if(S.bem && S.bemSig!==zoneSig()) lines.push('⚠ Settings changed since the last build. Click “Build BEM mesh” to apply them.');
+  $('zoneStat').innerHTML=lines.map(l=>l.startsWith('⚠')?`<span class="warn">${esc(l)}</span>`:esc(l)).join('\n');
+  // draw ovals
+  const show=!!S.frame && !$('asis').checked;
+  if(show && !zoneMeshes.length) for(let i=0;i<2;i++){ const m=new THREE.Mesh(new THREE.SphereGeometry(1,28,18),new THREE.MeshBasicMaterial({color:0xe0115f,wireframe:true,transparent:true,opacity:.35})); grp.add(m); zoneMeshes.push(m); }
+  if(show){ pinnaCentres(Z).forEach((c,i)=>{ zoneMeshes[i].position.set(...c); zoneMeshes[i].scale.set(Z.ax,Z.ay,Z.az); zoneMeshes[i].visible=true; }); }
+  else zoneMeshes.forEach(m=>m.visible=false);
+  render(); }
+for(const id of ['hIn','pH','pW','pD','pUp','pBack','fEar','r0','grow','hFar','cpe','rPatch','asis','keepBig']) $(id).addEventListener('input',updateZones);
+$('build').onclick=async()=>{
+  if(!S.head) return; $('build').disabled=true; $('meshStat').textContent='Working …'; await new Promise(r=>setTimeout(r,30));
+  try{
+    const Z=zones(), fEar=Z.fEar, hEar=Z.hEar, r0=Z.r0, rP=+$('rPatch').value/1000;
+    const eL=S.earL, eR=S.earR;
+    const hIn=Z.hIn, sizeFn=makeSizeFn(Z);
+    let V=S.head.V, F=S.head.F, msg=[];
+    if($('keepBig').checked){const k=keepLargest(V,F); F=k.F; if(k.removed) msg.push(`Removed ${k.removed} loose piece(s).`);}
+    const asis=$('asis').checked;
+    const fh=fillHoles(V,F,sizeFn,asis); V=fh.V; F=fh.F; if(fh.holes) msg.push(`Closed ${fh.holes} hole(s), largest radius ${(fh.maxR*1000).toFixed(0)} mm.`);
+    S.full=cleanup(V,F);
+    let B=S.full; if(!asis){const cl=cluster(S.full.V,S.full.F,sizeFn,hIn); B=cleanup(cl.V,cl.F); if(B.bnd){const f2=fillHoles(B.V,B.F,sizeFn,true); B=cleanup(f2.V,f2.F);} const nm0=B.nonman; if(nm0){B=repairNM(B,sizeFn); const fixed=nm0-B.nonman;
+      if(nm0>10) msg.push(`⚠ ${nm0} non-manifold edges: thin parts of the pinna were thinner than the elements and folded together. ${fixed} were repaired by simplifying the shape locally, which costs accuracy above a few kHz. Lower “Pinna element size” (2 mm) and check that the pink pinna ovals cover each whole ear.`);
+      else msg.push(`Repaired ${fixed} non-manifold edge${fixed>1?'s':''} (tiny folds, harmless).`);}}
+    if(!asis && $('keepBig').checked){const k=keepLargest(B.V,B.F); if(k.removed) B=cleanup(B.V,k.F);}
+    const info=triInfo(B.V,B.F); const pL=earPatch(info,eL,rP), pR=earPatch(info,eR,rP);
+    let hsum=0,hn=0,hmax=0; for(let t=0;t<info.n;t++){hmax=Math.max(hmax,info.h[t]); const d=Math.min(Math.hypot(info.cen[3*t]-eL[0],info.cen[3*t+1]-eL[1],info.cen[3*t+2]-eL[2]),Math.hypot(info.cen[3*t]-eR[0],info.cen[3*t+1]-eR[1],info.cen[3*t+2]-eR[2])); if(sizeFn.pin(info.cen[3*t],info.cen[3*t+1],info.cen[3*t+2])>=1&&d<Math.max(r0,0.05)){hsum+=info.h[t];hn++;}}
+    const hE=hn?hsum/hn:hmax, fValid=C0/(8*hE), fGlob=C0/(8*hmax);
+    const nChief=Math.min(60,Math.max(12,Math.round(info.n/120)));
+    const chief=chiefPoints(B.V,B.F,info,nChief,Math.max(0.006,2*hE));
+    S.bem={V:B.V,F:B.F,info,earL:pL.els,earR:pR.els,chief,fValid,hE};
+    const N=info.n, rows=N+chief.length/3, mem=rows*N*8/1048576;
+    msg.unshift(`${N.toLocaleString()} elements. Mean edge in the mid zone ${(hE*1000).toFixed(1)} mm → accurate to about ${Math.round(fValid/100)*100} Hz (8 per wavelength). Largest edge ${(hmax*1000).toFixed(1)} mm.`);
+    msg.push(`Ear patches: ${pL.els.length} + ${pR.els.length} elements. CHIEF points: ${chief.length/3}.`);
+    msg.push(`Matrix: ${mem.toFixed(0)} MB per worker.`);
+    if(B.bnd) msg.push(`⚠ ${B.bnd} open edges remain. The surface must be closed.`);
+    if(B.nonman) msg.push(`⚠ ${B.nonman} non-manifold edges could not be repaired. Lower “Pinna element size”, or remesh in MeshLab.`);
+    if(B.badOri) msg.push(`⚠ ${B.badOri} edges where neighbouring elements face opposite ways.`);
+    const nearFull=p=>{const V=S.full.V; let b=1e9; for(let i=0;i<V.length;i+=3){const d=(V[i]-p[0])**2+(V[i+1]-p[1])**2+(V[i+2]-p[2])**2; if(d<b)b=d;} return Math.sqrt(b);};
+    for(const [nm,e,pt] of [['Left',eL,pL],['Right',eR,pR]]){ const dF=nearFull(e);
+      msg.push(`${nm} ear landmark: ${(dF*1000).toFixed(1)} mm from the scan, ${(pt.dist*1000).toFixed(1)} mm from the nearest BEM element.`);
+      if(dF>0.003) msg.push(`⚠ The ${nm.toLowerCase()} ear landmark is not on the scan surface. It was most likely picked on a piece that “Keep only the largest piece” removed (an ear scanned as a separate shell, or a loose fragment). Untick that box, or merge the ear into the head mesh before loading.`);
+      else if(pt.dist>Math.max(0.004,1.2*hIn)) msg.push(`⚠ The ${nm.toLowerCase()} ear landmark is on the scan, but the BEM mesh smoothed over that spot (it is probably deep in the canal or concha). Lower “Pinna element size”, or pick a point closer to the canal opening.`); }
+    if(N>9000) msg.push('⚠ More than 9,000 elements needs a lot of memory and time. Raise the coarsest element size or lower the frequency.');
+    $('meshStat').innerHTML=msg.map(m=>m.startsWith('⚠')?`<span class="warn">${esc(m)}</span>`:esc(m)).join('\n');
+    if(bemMesh) grp.remove(bemMesh);
+    bemMesh=new THREE.Group(); const g1=geom(B.V,B.F); g1.computeVertexNormals();
+    bemMesh.add(new THREE.Mesh(g1,new THREE.MeshStandardMaterial({color:0xb9c4dc,flatShading:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})));
+    bemMesh.add(new THREE.LineSegments(new THREE.WireframeGeometry(g1),new THREE.LineBasicMaterial({color:0x0b1f4b,transparent:true,opacity:.35})));
+    const earF=[]; for(const t of [...pL.els,...pR.els]) earF.push(B.F[3*t],B.F[3*t+1],B.F[3*t+2]);
+    const ge=geom(B.V,earF); bemMesh.add(new THREE.Mesh(ge,new THREE.MeshBasicMaterial({color:0xe0115f,polygonOffset:true,polygonOffsetFactor:-2})));
+    grp.add(bemMesh); setMode('b');
+    if(+$('f1').value>fValid*1.15) $('f1').value=Math.floor(fValid/100)*100;
+    setTimeout(updateEstimate,50); S.bemSig=zoneSig();
+  }catch(err){$('meshStat').textContent='Failed: '+err.message; console.error(err);}
+  updateButtons(); updateZones();
+};
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+/* ---------- solve ---------- */
+const coreSrc=$('bemcore').textContent;
+const workerSrc=coreSrc+`
+let M,chief,ears,dirs,c,Are,Aim,curFi=-1,lastP=0;
+PROG=f=>{const t=performance.now(); if(t-lastP>250){lastP=t; postMessage({type:'prog',fi:curFi,frac:f});}};
+onmessage=e=>{const m=e.data;
+  if(m.type==='init'){ M=bemPrepare(m.nodes,m.tris); chief=m.chief; ears=m.ears; dirs=m.dirs; c=m.c; const rows=M.N+chief.length/3;
+    try{Are=new Float32Array(rows*M.N); Aim=new Float32Array(rows*M.N);}catch(err){postMessage({type:'error',msg:'Not enough memory for the matrix in this worker'});return;}
+    postMessage({type:'ready'}); }
+  else if(m.type==='job'){ const t0=performance.now(); curFi=m.fi; lastP=0;
+    const r=bemSolveEars(M,chief,m.f,c,dirs,ears,Are,Aim,m.tol,m.maxit,m.itHint);
+    postMessage({type:'done',fi:m.fi,t:(performance.now()-t0)/1000,L:{re:Float32Array.from(r[0].hr),im:Float32Array.from(r[0].hi),it:r[0].it,res:r[0].res,p:r[0].pabs},R:{re:Float32Array.from(r[1].hr),im:Float32Array.from(r[1].hi),it:r[1].it,res:r[1].res}}); }
+};`;
+const workerURL=URL.createObjectURL(new Blob([workerSrc],{type:'text/javascript'}));
+
+
+function memBudget(){ return Math.max(0.5,+$('mem').value||4)*1073741824; }
+function fmtT(s){ if(!isFinite(s)) return '–'; s=Math.round(s); if(s<90) return s+' s'; const m=Math.round(s/60); if(m<90) return m+' min'; return Math.floor(m/60)+' h '+(m%60)+' min'; }
+let CAL=null;
+function calibrate(){ // time the real solver kernels on a small sphere, in this thread
+  if(CAL) return CAL;
+  const core=new Function(coreSrc+'\nreturn {bemPrepare,bemAssemble,matvec,matvecH,bemFarField};')();
+  const sp=icosphere(3,0.0875), M=core.bemPrepare(sp.V,sp.F), N=M.N, A=new Float32Array(N*N), B=new Float32Array(N*N);
+  core.bemAssemble(M,new Float64Array(0),50,A,B,N); // warm-up
+  let t=performance.now(); core.bemAssemble(M,new Float64Array(0),60,A,B,N); const tA=(performance.now()-t)/1000/(N*N);
+  const xr=new Float64Array(N).fill(1),xi=new Float64Array(N),yr=new Float64Array(N),yi=new Float64Array(N);
+  core.matvec(A,B,N,N,xr,xi,yr,yi); t=performance.now(); for(let q=0;q<6;q++){core.matvec(A,B,N,N,xr,xi,yr,yi); core.matvecH(A,B,N,N,xr,xi,yr,yi);} const tM=(performance.now()-t)/1000/6/(N*N);
+  const d=new Float64Array(300); for(let i=0;i<100;i++){d[3*i]=1;} const hr=new Float64Array(100),hi=new Float64Array(100);
+  t=performance.now(); core.bemFarField(M,xr,xi,[0,0,0],60,d,hr,hi,0); const tF=(performance.now()-t)/1000/(N*100);
+  CAL={tA:tA*1.2,tM,tF}; return CAL; }
+function freqCost(freqs,nd){ const B=S.bem, c=calibrate(), N=B.info.n, rows=N+B.chief.length/3;
+  return freqs.map(f=>{const it=15+60*(f/B.fValid)**2; return rows*N*(c.tA+2*it*c.tM)+2*N*nd*c.tF;}); }
+function estimateTime(freqs,nd,nw){ if(!S.bem) return NaN; const tot=freqCost(freqs,nd).reduce((a,b)=>a+b,0);
+  const par=Math.max(1,nw); return tot/par*(par>1?1.25:1); } // memory-bandwidth contention
+function updateEstimate(){ const B=S.bem; if(!B||S.workers.length) return;
+  const f0=Math.max(20,+$('f0').value), f1=Math.max(f0,+$('f1').value), nf=Math.max(1,Math.round(+$('nf').value)); const fr=[];
+  for(let i=0;i<nf;i++){const t=nf===1?0:i/(nf-1); fr.push($('spc').value==='log'? f0*Math.pow(f1/f0,t) : f0+(f1-f0)*t);}
+  const nd=Math.floor(360/(+$('azs').value))*(Math.floor((90-(+$('el0').value))/(+$('els').value))+1);
+  const perW=(B.info.n+B.chief.length/3)*B.info.n*8, nw=Math.max(1,Math.min(+$('nw').value,Math.floor(memBudget()/perW)));
+  const want=+$('nw').value; $('memStat').textContent=`${(perW/1048576).toFixed(0)} MB per worker → ${nw}×${(perW/1048576).toFixed(0)} = ${(nw*perW/1073741824).toFixed(1)} GB`+(nw<want?` (limit allows ${nw} of ${want})`:'');
+  $('runStat').textContent=`Estimated time: about ${fmtT(estimateTime(fr,nd,nw))} with ${nw} worker${nw>1?'s':''}`+(nw<want?` — the memory limit allows only ${nw}; raise it, or use fewer elements`:'')+` (rough; corrected once the run starts).`; }
+for(const id of ['f0','f1','nf','spc','azs','els','el0','nw','mem']) $(id).addEventListener('input',updateEstimate);
+function stopWorkers(){for(const w of S.workers) w.terminate(); S.workers=[]; $('stop').disabled=true; updateButtons();}
+$('stop').onclick=()=>{stopWorkers(); log('Stopped.'); updateEstimate();};
+$('run').onclick=()=>{
+  const B=S.bem; if(!B) return; stopWorkers();
+  const f0=Math.max(20,+$('f0').value), f1=Math.max(f0,+$('f1').value), nf=Math.max(1,Math.round(+$('nf').value));
+  const freqs=[]; for(let i=0;i<nf;i++){const t=nf===1?0:i/(nf-1); freqs.push(Math.round(($('spc').value==='log'? f0*Math.pow(f1/f0,t) : f0+(f1-f0)*t)*10)/10);}
+  const azs=+$('azs').value, els=+$('els').value, el0=+$('el0').value; const AZ=[],EL=[]; for(let a=0;a<360-1e-9;a+=azs) AZ.push(a); for(let e=el0;e<=90+1e-9;e+=els) EL.push(e);
+  const dirs=new Float64Array(3*AZ.length*EL.length), dAz=[], dEl=[]; let q=0;
+  for(const e of EL) for(const a of AZ){const ar=a*Math.PI/180, er=e*Math.PI/180; dirs[q++]=Math.cos(er)*Math.cos(ar); dirs[q++]=Math.cos(er)*Math.sin(ar); dirs[q++]=Math.sin(er); dAz.push(a); dEl.push(e);}
+  const nd=AZ.length*EL.length;
+  S.res={freqs,AZ,EL,dAz,dEl,nd,HL:{re:new Float32Array(nf*nd),im:new Float32Array(nf*nd)},HR:{re:new Float32Array(nf*nd),im:new Float32Array(nf*nd)},done:new Uint8Array(nf),it:new Int32Array(nf),pL:new Array(nf),t0:performance.now(),meta:{elements:B.info.n,fValid:B.fValid}};
+  $('az').step=azs; $('az').max=360-azs; $('az').value=AZ.reduce((b,a)=>Math.abs(a-45)<Math.abs(b-45)?a:b,0);
+  $('el').min=el0; $('el').max=EL[EL.length-1]; $('el').step=els; $('el').value=EL.reduce((b,e)=>Math.abs(e)<Math.abs(b)?e:b,EL[0]);
+  $('fi').max=nf-1; $('fi').value=Math.round((nf-1)*0.7);
+  let nw=Math.max(1,Math.min(16,+$('nw').value)); let next=0, ndone=0;
+  const perW=(B.info.n+B.chief.length/3)*B.info.n*8; const nwMax=Math.max(1,Math.floor(memBudget()/perW));
+  if(nw>nwMax){ log(`Using ${nwMax} worker${nwMax>1?'s':''} instead of ${nw}: each needs ${(perW/1048576).toFixed(0)} MB and the memory limit is ${$('mem').value} GB.`); nw=nwMax; }
+  const tris=Int32Array.from(B.F);
+  log(`Run: ${nf} frequencies ${f0}–${f1} Hz, ${nd} directions, ${B.info.n} elements, ${nw} workers.`);
+  if(f1>B.fValid*1.15) log(`Note: above about ${Math.round(B.fValid)} Hz this mesh is too coarse; results there are not reliable.`);
+  const part=new Map(); let lastIt=0;
+  const itGuess=f=>lastIt||Math.round(20+80*(f/B.fValid)**2);
+  const send=w=>{ if(next>=nf) return false; const fi=next++; part.set(w,{fi,frac:0}); w.postMessage({type:'job',fi,f:freqs[fi],tol:1e-5,maxit:1500,itHint:itGuess(freqs[fi])}); return true; };
+  const est0=estimateTime(freqs,nd,nw);
+  const W=freqCost(freqs,nd), Wt=W.reduce((a,b)=>a+b,0); let wDone=0;
+  const showProg=()=>{ const R=S.res; let p=wDone; for(const [,v] of part) p+=v.frac*W[v.fi]; const frac=p/Wt, el=(performance.now()-R.t0)/1000;
+    $('prog').style.width=(100*frac).toFixed(1)+'%';
+    let total = (frac>0.02&&el>8)? el/frac : est0; // blend early on
+    if(frac>0.02&&el>8&&ndone<nw) total=0.5*total+0.5*est0;
+    const act=[...part.values()].map(v=>fmtF(freqs[v.fi])+'Hz '+Math.round(v.frac*100)+'%').join(', ');
+    $('runStat').textContent=`${(frac*100).toFixed(0)}% · ${ndone}/${nf} frequencies · ${fmtT(el)} elapsed · about ${fmtT(Math.max(0,total-el))} left (total about ${fmtT(total)})`+(act?`\nNow solving: ${act}`:''); };
+  S.showProg=showProg;
+  for(let i=0;i<nw;i++){
+    const w=new Worker(workerURL); S.workers.push(w);
+    w.onmessage=e=>{const m=e.data;
+      if(m.type==='ready') send(w);
+      else if(m.type==='prog'){ const v=part.get(w); if(v&&v.fi===m.fi){v.frac=m.frac; showProg();} }
+      else if(m.type==='error'){log('Worker: '+m.msg); w.terminate(); S.workers=S.workers.filter(x=>x!==w); if(!S.workers.length) stopWorkers();}
+      else if(m.type==='done'){ const R=S.res, o=m.fi*nd; R.HL.re.set(m.L.re,o); R.HL.im.set(m.L.im,o); R.HR.re.set(m.R.re,o); R.HR.im.set(m.R.im,o); R.done[m.fi]=1; R.it[m.fi]=Math.max(m.L.it,m.R.it); R.pL[m.fi]=m.L.p;
+        ndone++; wDone+=W[m.fi]; part.delete(w); lastIt=Math.max(m.L.it,m.R.it);
+        log(`${freqs[m.fi]} Hz: ${m.t.toFixed(1)} s, iterations ${m.L.it}/${m.R.it}`);
+        if(!send(w)){ w.terminate(); S.workers=S.workers.filter(x=>x!==w); if(!S.workers.length){ $('stop').disabled=true; log('Finished in '+fmtT((performance.now()-R.t0)/1000)+'.'); updateButtons(); } }
+        showProg();
+        drawAll(); }
+      };
+    w.onerror=e=>{log('Worker error: '+e.message);};
+    w.postMessage({type:'init',nodes:B.V,tris,chief:B.chief,ears:[B.earL,B.earR],dirs,c:C0});
+  }
+  $('stop').disabled=false; $('prog').style.width='0'; updateButtons(); drawAll(); showProg();
+};
+function updateButtons(){
+  $('build').disabled=!S.head||!!S.scaleBad; const running=S.workers.length>0;
+  $('run').disabled=!S.bem||running; const has=S.res&&S.res.done.some(x=>x);
+  $('exJson').disabled=!has; $('exBem').disabled=!S.bem; $('exFull').disabled=!S.full;
+}
+
+/* ---------- analytic sphere ---------- */
+function sphJ(n,x){const out=new Float64Array(n+1); if(x===0){out[0]=1;return out;} const st=n+Math.ceil(Math.max(20,x))+20, tmp=new Float64Array(st+2); tmp[st]=1e-300;
+  for(let m=st;m>0;m--){tmp[m-1]=(2*m+1)/x*tmp[m]-tmp[m+1]; if(Math.abs(tmp[m-1])>1e250) for(let q=m-1;q<=st+1;q++) tmp[q]*=1e-250;}
+  const j0=Math.sin(x)/x, j1=Math.sin(x)/(x*x)-Math.cos(x)/x, sc=Math.abs(j0)>Math.abs(j1)?j0/tmp[0]:j1/tmp[1]; for(let m=0;m<=n;m++) out[m]=tmp[m]*sc; return out;}
+function sphY(n,x){const o=new Float64Array(n+1); o[0]=-Math.cos(x)/x; if(n>0)o[1]=-Math.cos(x)/(x*x)-Math.sin(x)/x; for(let m=1;m<n;m++) o[m+1]=(2*m+1)/x*o[m]-o[m-1]; return o;}
+function sphereH(k,a,cth){ // receiver on surface, plane wave from direction with cos(angle)=cth
+  const n=Math.ceil(k*a+25), ja=sphJ(n+1,k*a), ya=sphY(n+1,k*a), x=-cth; let P0=1,P1=x,re=0,im=0;
+  for(let m=0;m<=n;m++){ let P; if(m===0)P=1; else if(m===1)P=x; else {P=((2*m-1)*x*P1-(m-1)*P0)/m; P0=P1; P1=P;}
+    const ka=k*a, jd=m===0?-ja[1]:ja[m-1]-(m+1)/ka*ja[m], yd=m===0?-ya[1]:ya[m-1]-(m+1)/ka*ya[m];
+    const den=jd*jd+yd*yd, Rr=jd*jd/den, Ri=-jd*yd/den, hr=ja[m], hi=ya[m], tr=ja[m]-(Rr*hr-Ri*hi), ti=-(Rr*hi+Ri*hr);
+    const q=m%4; let cr,ci; if(q===0){cr=tr;ci=ti;}else if(q===1){cr=-ti;ci=tr;}else if(q===2){cr=-tr;ci=-ti;}else{cr=ti;ci=-tr;}
+    re+=(2*m+1)*P*cr; im+=(2*m+1)*P*ci; }
+  return [re,im];}
+function icosphere(sub,R){const t=(1+Math.sqrt(5))/2; let V=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(nrmz);
+  let F=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+  for(let s=0;s<sub;s++){const cache=new Map(), NF=[]; const mid=(a,b)=>{const k=a<b?a+'_'+b:b+'_'+a; if(cache.has(k))return cache.get(k); V.push(nrmz([0,1,2].map(i=>(V[a][i]+V[b][i])/2))); cache.set(k,V.length-1); return V.length-1;};
+    for(const [a,b,c] of F){const ab=mid(a,b),bc=mid(b,c),ca=mid(c,a); NF.push([a,ab,ca],[b,bc,ab],[c,ca,bc],[ab,bc,ca]);} F=NF;}
+  return {V:Float64Array.from(V.flat().map(x=>x*R)),F:Int32Array.from(F.flat())};}
+
+/* ---------- plots ---------- */
+const probe=document.createElement('i'); probe.style.display='none'; document.body.append(probe);
+const css=n=>{probe.style.color=`var(${n})`; return getComputedStyle(probe).color;};
+function prep(cv){const r=cv.getBoundingClientRect(), d=devicePixelRatio||1; cv.width=Math.max(10,r.width*d); cv.height=Math.max(10,r.height*d); const g=cv.getContext('2d'); g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,r.width,r.height); g.font='12px "Red Hat Text",sans-serif'; return {g,w:r.width,h:r.height};}
+const PAD={l:46,r:46,t:10,b:30};
+function axesFrame(g,w,h,xt,yt,xl,yl,yr){ g.strokeStyle=css('--line'); g.fillStyle=css('--mute'); g.lineWidth=1;
+  for(const [v,p,lab] of xt){g.beginPath();g.moveTo(p,PAD.t);g.lineTo(p,h-PAD.b);g.stroke(); g.textAlign='center'; g.fillText(lab,p,h-PAD.b+15);}
+  for(const [v,p,lab] of yt){g.beginPath();g.moveTo(PAD.l,p);g.lineTo(w-PAD.r,p);g.stroke(); g.textAlign='right'; g.fillText(lab,PAD.l-6,p+4);}
+  if(yr) for(const [v,p,lab] of yr){g.textAlign='left'; g.fillText(lab,w-PAD.r+6,p+4);}
+  g.textAlign='center'; g.fillText(xl,(PAD.l+w-PAD.r)/2,h-3); }
+const fmtF=f=>f>=1000?String(+(f/1000).toFixed(f<10000?2:1))+'k':String(Math.round(f));
+function logTicks(f0,f1){const c=[20,50,100,200,500,1000,2000,5000,10000,20000]; return c.filter(f=>f>=f0*0.999&&f<=f1*1.001);}
+const dB=(r,i)=>10*Math.log10(r*r+i*i+1e-30);
+function curDir(){const R=S.res, a=+$('az').value, e=+$('el').value; let best=0,bd=1e9; for(let d=0;d<R.nd;d++){const x=Math.abs(((R.dAz[d]-a+540)%360)-180)+Math.abs(R.dEl[d]-e); if(x<bd){bd=x;best=d;}} return best;}
+
+function drawSpec(){ const {g,w,h}=prep($('cSpec')); const R=S.res; if(!R) return;
+  const d=curDir(), F=R.freqs, idx=F.map((f,i)=>i).filter(i=>R.done[i]); if(!idx.length) return;
+  const f0=F[0], f1=F[F.length-1]===f0?f0*2:F[F.length-1], X=f=>PAD.l+(Math.log(f/f0)/Math.log(f1/f0))*(w-PAD.l-PAD.r);
+  const L=idx.map(i=>dB(R.HL.re[i*R.nd+d],R.HL.im[i*R.nd+d])), Rr=idx.map(i=>dB(R.HR.re[i*R.nd+d],R.HR.im[i*R.nd+d]));
+  const ux=[Math.cos(R.dEl[d]*Math.PI/180)*Math.cos(R.dAz[d]*Math.PI/180),Math.cos(R.dEl[d]*Math.PI/180)*Math.sin(R.dAz[d]*Math.PI/180),Math.sin(R.dEl[d]*Math.PI/180)];
+  const sp=(ear)=>{const a=Math.hypot(...ear), u=nrmz(ear); return idx.map(i=>{const k=2*Math.PI*F[i]/C0, [re,im]=sphereH(k,a,dot(u,ux)); return dB(re,im);});};
+  const SL=sp(S.earL), SR=sp(S.earR);
+  const all=[...L,...Rr,...SL,...SR]; let lo=Math.floor(Math.min(...all)/5)*5-2, hi=Math.ceil(Math.max(...all)/5)*5+2; if(hi-lo<20){const m=(hi+lo)/2;lo=m-10;hi=m+10;}
+  const Y=v=>PAD.t+(hi-v)/(hi-lo)*(h-PAD.t-PAD.b);
+  const yt=[]; const st=(hi-lo)>40?10:5; for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st) yt.push([v,Y(v),v+' dB']);
+  axesFrame(g,w,h,logTicks(f0,f1).map(f=>[f,X(f),fmtF(f)]),yt,'Frequency, Hz');
+  const line=(arr,col,dash)=>{g.strokeStyle=col; g.lineWidth=dash?1.5:2.2; g.setLineDash(dash||[]); g.beginPath(); idx.forEach((i,j)=>{const x=X(F[i]),y=Y(arr[j]); j?g.lineTo(x,y):g.moveTo(x,y);}); g.stroke(); g.setLineDash([]);};
+  line(SL,css('--l'),[5,4]); line(SR,css('--r'),[5,4]); line(L,css('--l')); line(Rr,css('--r'));
+  let txt=`Direction az ${R.dAz[d]}°, el ${R.dEl[d]}°. Dashed: rigid sphere with the same ear positions.`;
+  if(S.isSphere){ let e2=0; L.forEach((v,j)=>e2+=(v-SL[j])**2); txt+=` Test sphere RMS difference, left ear: ${Math.sqrt(e2/L.length).toFixed(2)} dB.`; }
+  $('specStat').textContent=txt;
+}
+const CM=[[13,8,135],[126,3,168],[204,71,120],[248,149,64],[240,249,33]];
+function cmap(t){t=Math.max(0,Math.min(1,t))*(CM.length-1); const i=Math.min(CM.length-2,Math.floor(t)), f=t-i; return CM[i].map((c,k)=>Math.round(c+(CM[i+1][k]-c)*f));}
+function drawHeat(){ const {g,w,h}=prep($('cHeat')); const R=S.res; if(!R) return;
+  const mode=$('hmMode').value, F=R.freqs, nf=F.length; const cols=[];
+  if(mode==='h'){ $('hmTitle').textContent='Left ear, all azimuths at elevation '+$('el').value+'°'; const e=+$('el').value, ei=R.EL.reduce((b,x,i)=>Math.abs(x-e)<Math.abs(R.EL[b]-e)?i:b,0);
+    for(let a=0;a<R.AZ.length;a++) cols.push({d:ei*R.AZ.length+a,x:R.AZ[a]}); }
+  else { $('hmTitle').textContent='Left ear, median plane (front → overhead → back)'; const ai=k=>R.AZ.reduce((b,x,i)=>Math.abs(x-k)<Math.abs(R.AZ[b]-k)?i:b,0), a0=ai(0), a180=ai(180);
+    for(let e=0;e<R.EL.length;e++) cols.push({d:e*R.AZ.length+a0,x:R.EL[e]}); for(let e=R.EL.length-1;e>=0;e--) cols.push({d:e*R.AZ.length+a180,x:180-R.EL[e]}); }
+  let mx=-1e9; for(let i=0;i<nf;i++) if(R.done[i]) for(const c of cols) mx=Math.max(mx,dB(R.HL.re[i*R.nd+c.d],R.HL.im[i*R.nd+c.d]));
+  if(mx<-1e8) return; const lo=mx-35, W=w-PAD.l-PAD.r, H=h-PAD.t-PAD.b, cw=W/cols.length, rh=H/nf;
+  for(let i=0;i<nf;i++){ if(!R.done[i]) continue; for(let j=0;j<cols.length;j++){const v=dB(R.HL.re[i*R.nd+cols[j].d],R.HL.im[i*R.nd+cols[j].d]); const [r,gg,b]=cmap((v-lo)/35); g.fillStyle=`rgb(${r},${gg},${b})`; g.fillRect(PAD.l+j*cw,PAD.t+H-(i+1)*rh,cw+0.6,rh+0.6);} }
+  const yt=[]; const fy=i=>PAD.t+H-(i+0.5)*rh; for(const f of logTicks(F[0],F[nf-1])){let bi=0; F.forEach((x,i)=>{if(Math.abs(Math.log(x/f))<Math.abs(Math.log(F[bi]/f)))bi=i;}); yt.push([f,fy(bi),fmtF(f)]);}
+  const step=Math.max(1,Math.round(cols.length/8)), xt=cols.map((c,j)=>[c.x,PAD.l+(j+0.5)*cw,c.x+'°']).filter((_,j)=>j%step===0);
+  axesFrame(g,w,h,xt,yt,mode==='h'?'Azimuth (0 front, 90 left)':'Polar angle, °');
+  const fi=+$('fi').value; g.strokeStyle='#fff'; g.setLineDash([4,3]); g.beginPath(); g.moveTo(PAD.l,fy(fi)); g.lineTo(w-PAD.r,fy(fi)); g.stroke(); g.setLineDash([]);
+  for(let k=0;k<=4;k++){const [r,gg,b]=cmap(k/4); g.fillStyle=`rgb(${r},${gg},${b})`; g.fillRect(w-PAD.r+8,PAD.t+H-(k+1)*H/5,10,H/5);} g.fillStyle=css('--mute'); g.textAlign='left'; g.fillText(mx.toFixed(0),w-PAD.r+20,PAD.t+10); g.fillText((lo).toFixed(0)+' dB',w-PAD.r+20,PAD.t+H);
+}
+function drawItd(){ const {g,w,h}=prep($('cItd')); const R=S.res; if(!R) return;
+  const e=+$('el').value, ei=R.EL.reduce((b,x,i)=>Math.abs(x-e)<Math.abs(R.EL[b]-e)?i:b,0), F=R.freqs;
+  let lowI=F.map((f,i)=>i).filter(i=>R.done[i]&&F[i]<=500); if(!lowI.length){const d=F.map((f,i)=>i).filter(i=>R.done[i]&&F[i]<=700); lowI=d.slice(0,1);}
+  const doneI=F.map((f,i)=>i).filter(i=>R.done[i]); if(!doneI.length) return;
+  const itd=[], ild=[];
+  for(let a=0;a<R.AZ.length;a++){const d=ei*R.AZ.length+a; let s=0;
+    for(const i of lowI){const o=i*R.nd+d, lr=R.HL.re[o],li=R.HL.im[o],rr=R.HR.re[o],ri=R.HR.im[o]; const ph=Math.atan2(li*rr-lr*ri, lr*rr+li*ri); s+=-ph/(2*Math.PI*F[i]);}
+    itd.push(lowI.length? s/lowI.length*1e6 : NaN);
+    let q=0; for(const i of doneI){const o=i*R.nd+d; q+=dB(R.HL.re[o],R.HL.im[o])-dB(R.HR.re[o],R.HR.im[o]);} ild.push(q/doneI.length); }
+  const X=a=>PAD.l+a/360*(w-PAD.l-PAD.r), H=h-PAD.t-PAD.b;
+  const im=Math.max(200,Math.ceil(Math.max(...itd.filter(isFinite).map(Math.abs),1)/200)*200), lm=Math.max(5,Math.ceil(Math.max(...ild.map(Math.abs))/5)*5);
+  const Y1=v=>PAD.t+(im-v)/(2*im)*H, Y2=v=>PAD.t+(lm-v)/(2*lm)*H;
+  axesFrame(g,w,h,[0,90,180,270,360].map(a=>[a,X(a),a+'°']),[-im,0,im].map(v=>[v,Y1(v),String(v)]),'Azimuth at elevation '+R.EL[ei]+'°',null,[-lm,0,lm].map(v=>[v,Y2(v),v+' dB']));
+  const line=(arr,Y,col)=>{g.strokeStyle=col; g.lineWidth=2.2; g.beginPath(); let st=false; arr.forEach((v,j)=>{if(!isFinite(v)){st=false;return;} const x=X(R.AZ[j]),y=Y(v); st?g.lineTo(x,y):g.moveTo(x,y); st=true;}); g.stroke();};
+  line(itd,Y1,css('--l')); line(ild,Y2,css('--r'));
+  g.strokeStyle=css('--acc'); g.beginPath(); const xa=X(+$('az').value); g.moveTo(xa,PAD.t); g.lineTo(xa,h-PAD.b); g.stroke();
+}
+function drawConv(){ const {g,w,h}=prep($('cConv')); const R=S.res; if(!R) return; const F=R.freqs, nf=F.length;
+  const mx=Math.max(20,...R.it), H=h-PAD.t-PAD.b, bw=(w-PAD.l-PAD.r)/nf;
+  axesFrame(g,w,h,logTicks(F[0],F[nf-1]).map(f=>{let bi=0;F.forEach((x,i)=>{if(Math.abs(Math.log(x/f))<Math.abs(Math.log(F[bi]/f)))bi=i;}); return [f,PAD.l+(bi+0.5)*bw,fmtF(f)];}),[0,mx/2,mx].map(v=>[v,PAD.t+H-v/mx*H,String(Math.round(v))]),'Frequency, Hz');
+  for(let i=0;i<nf;i++){ if(!R.done[i]) continue; g.fillStyle=F[i]>(S.bem?S.bem.fValid:1e9)?css('--acc'):css('--l'); const v=R.it[i]; g.fillRect(PAD.l+i*bw+1,PAD.t+H-v/mx*H,Math.max(1,bw-2),v/mx*H); }
+}
+function buildPMesh(){ const R=S.res, B=S.bem; if(!R||!B) return; let fi=+$('fi').value; if(!R.pL[fi]){ for(let k=0;k<R.freqs.length;k++) if(R.pL[k]){fi=k;break;} } const p=R.pL[fi]; if(!p) return;
+  const n=B.info.n, pos=new Float32Array(9*n), col=new Float32Array(9*n); let mx=0; for(let t=0;t<n;t++) mx=Math.max(mx,p[t]);
+  for(let t=0;t<n;t++){ const v=20*Math.log10(p[t]/mx+1e-9), c=cmap((v+30)/30); for(let k=0;k<3;k++){const vi=B.F[3*t+k]; pos.set([B.V[3*vi],B.V[3*vi+1],B.V[3*vi+2]],9*t+3*k); col.set([c[0]/255,c[1]/255,c[2]/255],9*t+3*k);} }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('color',new THREE.BufferAttribute(col,3));
+  if(pMesh) grp.remove(pMesh); pMesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true})); grp.add(pMesh);
+  $('hud').textContent=`Surface pressure for a source in the left ear, ${R.freqs[fi]} Hz (0 to −30 dB)`; }
+function updateArrow(){ if(!S.frame) return; const a=+$('az').value*Math.PI/180, e=+$('el').value*Math.PI/180, d=new THREE.Vector3(Math.cos(e)*Math.cos(a),Math.cos(e)*Math.sin(a),Math.sin(e));
+  if(!arrow){arrow=new THREE.ArrowHelper(d,new THREE.Vector3(),0.3,0xe0115f,0.04,0.02); grp.add(arrow);} arrow.setDirection(d); arrow.position.copy(d.clone().multiplyScalar(0.33)); arrow.setDirection(d.clone().negate()); arrow.visible=true; render(); }
+function drawAll(){ $('azO').textContent=$('az').value+'°'; $('elO').textContent=$('el').value+'°'; const R=S.res; $('fiO').textContent=R?fmtF(R.freqs[+$('fi').value])+'Hz':'–';
+  drawSpec(); drawHeat(); drawItd(); drawConv(); }
+for(const id of ['az','el']) $(id).addEventListener('input',()=>{updateArrow(); drawAll();});
+$('fi').addEventListener('input',()=>{drawAll(); if(pMesh&&pMesh.visible){buildPMesh(); setMode('p');}});
+$('hmMode').onchange=drawAll;
+new ResizeObserver(()=>drawAll()).observe(document.querySelector('.plots'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',drawAll);
+new MutationObserver(drawAll).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* ---------- SOFA (SimpleFreeFieldHRIR 1.0) via h5wasm ---------- */
+let H5P=null;
+function loadH5(){ if(H5P) return H5P;
+  H5P=new Promise((res,rej)=>{ if(window.h5wasm) return res(window.h5wasm);
+    const emb=document.getElementById('h5wasm-src'), sc=document.createElement('script');
+    sc.src=emb? URL.createObjectURL(new Blob([emb.textContent],{type:'text/javascript'})) : 'https://cdn.jsdelivr.net/npm/h5wasm@0.10.3/dist/iife/h5wasm.js';
+    sc.onload=()=>window.h5wasm?res(window.h5wasm):rej(new Error('the HDF5 library did not start'));
+    sc.onerror=()=>rej(new Error('could not load the HDF5 library'+(emb?'':' (needs an internet connection)')));
+    document.head.append(sc); }).then(async h=>{ await h.ready; return h; });
+  H5P.catch(()=>{H5P=null}); return H5P; }
+function writeSofaHRIR(h5,path,o){
+  const {M,N,fs,ir,az,el,earL,earR,attrs}=o, f=new h5.File(path,'w'), enc=new TextEncoder();
+  const txt=(obj,name,val)=>{const t=String(val); obj.create_attribute(name,t,null,'A'+Math.max(1,enc.encode(t).length));};
+  const now=new Date(), pd=n=>String(n).padStart(2,'0'), date=`${now.getFullYear()}-${pd(now.getMonth()+1)}-${pd(now.getDate())} ${pd(now.getHours())}:${pd(now.getMinutes())}:${pd(now.getSeconds())}`;
+  const G={Conventions:'SOFA',Version:'2.1',SOFAConventions:'SimpleFreeFieldHRIR',SOFAConventionsVersion:'1.0',APIName:'HRTFbuilder',APIVersion:'1.0',DataType:'FIR',RoomType:'free field',
+    DateCreated:date,DateModified:date,AuthorContact:'',Organization:'',License:'No license provided, ask the author for permission',Title:'HRTFbuilder HRIRs',DatabaseName:'HRTFbuilder',ListenerShortName:'',Comment:'',...(attrs||{})};
+  for(const k in G) txt(f,k,G[k]);
+  for(const [d,n] of Object.entries({I:1,C:3,M,R:2,E:1,N})){ const ds=f.create_dataset({name:d,data:new Float32Array(n),shape:[n],dtype:'<f'}); ds.make_scale('This is a netCDF dimension but not a netCDF variable.'+String(n).padStart(10,' ')); }
+  const v=(name,data,shape,dn,at)=>{const ds=f.create_dataset({name,data:Float64Array.from(data),shape,dtype:'<d'}); dn.split('').forEach((d,i)=>ds.attach_scale(i,'/'+d)); for(const k in (at||{})) txt(ds,k,at[k]);};
+  const cart={Type:'cartesian',Units:'metre'};
+  v('ListenerPosition',[0,0,0],[1,3],'IC',cart); v('ListenerUp',[0,0,1],[1,3],'IC'); v('ListenerView',[1,0,0],[1,3],'IC',cart);
+  v('ReceiverPosition',[...earL,...earR],[2,3,1],'RCI',cart);
+  const sp=new Float64Array(M*3); for(let m=0;m<M;m++){sp[3*m]=az[m]; sp[3*m+1]=el[m]; sp[3*m+2]=1.2;}
+  v('SourcePosition',sp,[M,3],'MC',{Type:'spherical',Units:'degree, degree, metre'});
+  v('EmitterPosition',[0,0,0],[1,3,1],'ECI',cart);
+  v('Data.IR',ir,[M,2,N],'MRN'); v('Data.SamplingRate',[fs],[1],'I',{Units:'hertz'}); v('Data.Delay',[0,0],[1,2],'IR');
+  f.close(); }
+async function sofaBytes(Ls,Rs,az,el,fs,taps,comment){ // Ls/Rs: arrays of Float32Array(taps)
+  const h5=await loadH5(), M=Ls.length, ir=new Float64Array(M*2*taps);
+  for(let m=0;m<M;m++){ ir.set(Ls[m],(2*m)*taps); ir.set(Rs[m],(2*m+1)*taps); }
+  const path='/hrtfbuilder_'+Date.now()+'.sofa';
+  writeSofaHRIR(h5,path,{M,N:taps,fs,ir,az,el,earL:S.earL,earR:S.earR,attrs:{Comment:comment,ListenerShortName:'',Title:'HRTFbuilder HRIRs ('+(S.rawName||'')+')'}});
+  const bytes=h5.FS.readFile(path); h5.FS.unlink(path); return bytes; }
+
+/* ---------- HRIR design ---------- */
+function fft(re,im,inv){ const n=re.length;
+  for(let i=1,j=0;i<n;i++){ let b=n>>1; for(;j&b;b>>=1) j^=b; j|=b; if(i<j){let t=re[i];re[i]=re[j];re[j]=t; t=im[i];im[i]=im[j];im[j]=t;} }
+  for(let len=2;len<=n;len<<=1){ const ang=(inv?2:-2)*Math.PI/len, wr=Math.cos(ang), wi=Math.sin(ang), h=len>>1;
+    for(let i=0;i<n;i+=len){ let cr=1,ci=0; for(let k=0;k<h;k++){ const a=i+k,b=a+h, tr=re[b]*cr-im[b]*ci, ti=re[b]*ci+im[b]*cr;
+      re[b]=re[a]-tr; im[b]=im[a]-ti; re[a]+=tr; im[a]+=ti; const t=cr*wr-ci*wi; ci=cr*wi+ci*wr; cr=t; } } }
+  if(inv) for(let i=0;i<n;i++){re[i]/=n; im[i]/=n;} }
+function sphereCoefs(k,a){ const n=Math.ceil(k*a+25), ka=k*a, ja=sphJ(n+1,ka), ya=sphY(n+1,ka), cr=new Float64Array(n+1), ci=new Float64Array(n+1);
+  for(let m=0;m<=n;m++){ const jd=m===0?-ja[1]:ja[m-1]-(m+1)/ka*ja[m], yd=m===0?-ya[1]:ya[m-1]-(m+1)/ka*ya[m];
+    const den=jd*jd+yd*yd, Rr=jd*jd/den, Ri=-jd*yd/den, tr=ja[m]-(Rr*ja[m]-Ri*ya[m]), ti=-(Rr*ya[m]+Ri*ja[m]);
+    const q=m%4; let r,i; if(q===0){r=tr;i=ti;}else if(q===1){r=-ti;i=tr;}else if(q===2){r=-tr;i=-ti;}else{r=ti;i=-tr;}
+    cr[m]=(2*m+1)*r; ci[m]=(2*m+1)*i; }
+  return {cr,ci,n}; }
+function sphereEval(C,cth){ const x=-cth; let P0=1,P1=x,re=C.cr[0],im=C.ci[0]; if(C.n>=1){re+=x*C.cr[1]; im+=x*C.ci[1];}
+  for(let m=2;m<=C.n;m++){ const P=((2*m-1)*x*P1-(m-1)*P0)/m; P0=P1; P1=P; re+=P*C.cr[m]; im+=P*C.ci[m]; } return Math.hypot(re,im); }
+function minPhase(db,N){ // returns log-spectrum (re = ln|H|, im = min phase) for bins 0..N/2
+  const re=new Float64Array(N), im=new Float64Array(N), h=N/2;
+  for(let b=0;b<=h;b++) re[b]=db[b]*Math.LN10/20; for(let b=1;b<h;b++) re[N-b]=re[b];
+  fft(re,im,true); for(let n=1;n<h;n++) re[n]*=2; for(let n=h+1;n<N;n++) re[n]=0; im.fill(0); fft(re,im,false);
+  return {re,im}; }
+function hrirPrep(fs,taps){
+  const R=S.res, B=S.bem; const idx=R.freqs.map((f,i)=>i).filter(i=>R.done[i]); if(idx.length<3) throw new Error('Solve at least 3 frequencies first.');
+  const F=idx.map(i=>R.freqs[i]), fTop=Math.min(F[F.length-1],B.fValid);
+  let N=2048; while(N<4*taps) N*=2; const nb=N/2+1, df=fs/N, kb0=Math.floor(fTop/df)+1;
+  const ears=[S.earL,S.earR].map(e=>({a:Math.hypot(...e),u:nrmz(e)}));
+  const sph=ears.map(E=>{const bins=[]; for(let b=kb0;b<nb;b++) bins[b]=sphereCoefs(2*Math.PI*b*df/C0,E.a); return {top:sphereCoefs(2*Math.PI*fTop/C0,E.a),bins};});
+  return {R,idx,F,lf:F.map(Math.log),fTop,N,nb,df,kb0,ears,sph,fs,taps,base:0.001,cache:new Map()}; }
+function dirVec(az,el){const a=az*Math.PI/180,e=el*Math.PI/180; return [Math.cos(e)*Math.cos(a),Math.cos(e)*Math.sin(a),Math.sin(e)];}
+function gridSpec(P,d,ear){ const key=d*2+ear; if(P.cache.has(key)) return P.cache.get(key);
+  const {R,idx,F,lf,fTop,N,nb,df,kb0}=P, H=ear?R.HR:R.HL, nF=F.length, dB=new Float64Array(nF), gr=new Float64Array(nF), gi=new Float64Array(nF);
+  for(let j=0;j<nF;j++){const o=idx[j]*R.nd+d; gr[j]=H.re[o]; gi[j]=-H.im[o]; dB[j]=10*Math.log10(gr[j]*gr[j]+gi[j]*gi[j]+1e-30);} // conj → e^{+jωt}
+  const dbAt=f=>{const x=Math.log(f); if(x<=lf[0]) return dB[0]; if(x>=lf[nF-1]) return dB[nF-1]; let j=1; while(lf[j]<x) j++; const t=(x-lf[j-1])/(lf[j]-lf[j-1]); return dB[j-1]+t*(dB[j]-dB[j-1]);};
+  const cth=dot(P.ears[ear].u,dirVec(R.dAz[d],R.dEl[d])), sp=P.sph[ear], off=dbAt(fTop)-20*Math.log10(sphereEval(sp.top,cth));
+  const db=new Float32Array(nb);
+  for(let b=0;b<nb;b++){ const f=b*df; db[b]= f<=F[0]? dB[0]*(f/F[0]) : b<kb0? dbAt(f) : 20*Math.log10(sphereEval(sp.bins[b],cth)+1e-12)+off*Math.max(0,1-Math.log2(f/fTop)); }
+  // ear delay: slope of excess phase (measured phase minus minimum phase) over 200–1500 Hz
+  const mp=minPhase(db,N); let js=[]; for(let j=0;j<nF;j++) if(F[j]>=200&&F[j]<=Math.min(1500,fTop)) js.push(j); if(js.length<2) js=[0,1,2].filter(j=>j<nF);
+  let num=0,den=0,prev=null;
+  for(const j of js){ const x=F[j]/df, b=Math.floor(x), t=x-b, ph=mp.im[b]+t*(mp.im[b+1]-mp.im[b]); let e=Math.atan2(gi[j],gr[j])-ph;
+    if(prev===null){ e=Math.atan2(Math.sin(e),Math.cos(e)); } else { while(e-prev>Math.PI) e-=2*Math.PI; while(e-prev<-Math.PI) e+=2*Math.PI; }
+    prev=e; const w=2*Math.PI*F[j]; num+=w*e; den+=w*w; }
+  const out={db,tau:-num/den}; P.cache.set(key,out); return out; }
+function buildHrir(P,db,tau){ const {N,taps,df}=P, mp=minPhase(db,N), re=new Float64Array(N), im=new Float64Array(N), d=tau+P.base;
+  for(let b=0;b<=N/2;b++){ const w=2*Math.PI*b*df, mag=Math.exp(mp.re[b]), ph=mp.im[b]-w*d; re[b]=mag*Math.cos(ph); im[b]=mag*Math.sin(ph); }
+  re[N/2]=Math.hypot(re[N/2],im[N/2])*Math.sign(re[N/2]||1); im[N/2]=0; im[0]=0;
+  for(let b=1;b<N/2;b++){re[N-b]=re[b]; im[N-b]=-im[b];}
+  fft(re,im,true); const h=new Float32Array(taps), nf=Math.min(32,taps>>3);
+  for(let n=0;n<taps;n++){ let v=re[n]; if(n>=taps-nf) v*=0.5*(1+Math.cos(Math.PI*(n-(taps-nf))/nf)); h[n]=v; } return h; }
+function interpDir(P,az,el){ // bilinear on the solved az × el grid: dB spectra and delays
+  const R=P.R, nA=R.AZ.length, aStep=360/nA, E=R.EL, eStep=E.length>1?E[1]-E[0]:1;
+  let a=((az%360)+360)%360/aStep, ia=Math.floor(a), ta=a-ia; ia%=nA; const ia1=(ia+1)%nA;
+  const elc=Math.max(E[0],Math.min(E[E.length-1],el)); let e=(elc-E[0])/eStep, ie=Math.min(E.length-1,Math.floor(e)), te=e-ie; const ie1=Math.min(E.length-1,ie+1); if(ie1===ie) te=0;
+  const W=[[ie*nA+ia,(1-ta)*(1-te)],[ie*nA+ia1,ta*(1-te)],[ie1*nA+ia,(1-ta)*te],[ie1*nA+ia1,ta*te]];
+  return [0,1].map(ear=>{ const db=new Float32Array(P.nb); let tau=0; for(const [d,w] of W){ if(!w) continue; const g=gridSpec(P,d,ear); tau+=w*g.tau; for(let b=0;b<P.nb;b++) db[b]+=w*g.db[b]; } return buildHrir(P,db,tau); }); }
+function b64f32(f){const u=new Uint8Array(f.buffer,f.byteOffset,f.byteLength); let s=''; for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(s);}
+function wavFloat(chs,fs){ // WAVE_FORMAT_EXTENSIBLE, 32-bit float, interleaved
+  const nc=chs.length, n=chs[0].length, data=n*nc*4, buf=new ArrayBuffer(68+data), v=new DataView(buf); let o=0;
+  const str=t=>{for(const c of t) v.setUint8(o++,c.charCodeAt(0));}, u32=x=>{v.setUint32(o,x,true);o+=4;}, u16=x=>{v.setUint16(o,x,true);o+=2;};
+  str('RIFF'); u32(60+data); str('WAVE'); str('fmt '); u32(40); u16(0xFFFE); u16(nc); u32(fs); u32(fs*nc*4); u16(nc*4); u16(32); u16(22); u16(32); u32(0);
+  for(const b of [3,0,0,0,0,0,0x10,0,0x80,0,0,0xAA,0,0x38,0x9B,0x71]) v.setUint8(o++,b); // IEEE float GUID
+  str('data'); u32(data); for(let t=0;t<n;t++) for(let c=0;c<nc;c++){ v.setFloat32(o,chs[c][t],true); o+=4; }
+  return new Uint8Array(buf); }
+function fileTag(fs,taps){ return `${String(+(fs/1000).toFixed(1))}kHz_${taps}taps`; }
+function sofaComment(P){ return `BEM from a 3D scan (${P.R.meta.elements} elements), solved ${P.F[0]}-${P.F[P.F.length-1]} Hz, rigid-sphere extension above ${Math.round(P.fTop)} Hz; minimum phase plus ear delay; IRs include a ${1000*P.base} ms base delay.`; }
+async function exportHrirs(){
+  const st=$('hrirStat'), nDone=S.res?S.res.done.filter(x=>x).length:0;
+  if(S.res&&S.workers.length){ st.innerHTML=`<span class="warn">The solver is still running (${nDone} of ${S.res.freqs.length} frequencies done). Wait for it to finish, or press Stop to export what is done.</span>`; return; }
+  if(!S.res||!nDone){ st.innerHTML='<span class="warn">Nothing to export yet: run the solver in step 4 first. (Reloading the page clears earlier results.)</span>'; return; }
+  if(nDone<3){ st.innerHTML='<span class="warn">At least 3 solved frequencies are needed.</span>'; return; }
+  if(S.exporting) return; S.exporting=true; $('exHrir').disabled=true;
+  const fs=+$('hfs').value, taps=+$('htaps').value; st.textContent='Designing filters …'; await new Promise(r=>setTimeout(r,30));
+  try{
+    const P=hrirPrep(fs,taps), R=P.R, meta={fs,taps,delayBase_s:P.base,coordinates:'azimuth from front toward left (90 = left), elevation up, degrees; x front, y left, z up',
+      convention:'blocked ear-canal HRIR re free field at head centre; minimum phase plus the ear delay (fractional, exact) plus delayBase_s',
+      hfExtension:{method:'rigid sphere, cross-faded over one octave',aboveHz:Math.round(P.fTop)},solvedHz:[P.F[0],P.F[P.F.length-1]],elements:R.meta.elements,source:S.rawName,
+      earLeft_m:S.earL.map(r6),earRight_m:S.earR.map(r6)};
+    if($('hGrid').checked){
+      const nd=R.nd, L=new Float32Array(nd*taps), Rr=new Float32Array(nd*taps), tl=[], tr=[], tag=fileTag(fs,taps);
+      for(let d=0;d<nd;d++){ if(d%24===0){ st.textContent=`Designing filters: ${d} of ${nd} directions …`; await new Promise(r=>setTimeout(r,0)); } for(const ear of [0,1]){ const g=gridSpec(P,d,ear); (ear?Rr:L).set(buildHrir(P,g.db,g.tau),d*taps); (ear?tr:tl).push(r6(g.tau)); } P.cache.delete(2*d); P.cache.delete(2*d+1); }
+      const out={format:'hrir-grid/1',...meta,layout:'left/right: base64 little-endian Float32, direction-major [direction][tap]',az:R.dAz,el:R.dEl,delayLeft_s:tl,delayRight_s:tr,left:b64f32(L),right:b64f32(Rr)};
+      const files=[{name:`hrir_grid_${tag}.json`,data:JSON.stringify(out),mime:'application/json'}]; let sofaNote='';
+      st.textContent='Writing SOFA …';
+      try{ const Ls=[],Rs=[]; for(let d=0;d<nd;d++){Ls.push(L.subarray(d*taps,(d+1)*taps)); Rs.push(Rr.subarray(d*taps,(d+1)*taps));}
+        files.push({name:`hrir_grid_${tag}.sofa`,data:await sofaBytes(Ls,Rs,R.dAz,R.dEl,fs,taps,sofaComment(P)),mime:'application/x-hdf5'}); }
+      catch(e){ sofaNote=` SOFA could not be written (${e.message}); use the MATLAB converter instead.`; console.error(e); }
+      st.textContent='Saving …'; await saveFiles(`hrir_grid_${tag}`,files);
+      st.textContent=`Exported ${nd} directions × 2 ears, ${taps} taps at ${fs/1000} kHz: ${files.map(f=>f.name).join(' + ')}${DL&&files.length>1?' (in one ZIP)':''}. Spectra continue into the sphere model above ${Math.round(P.fTop)} Hz.`+sofaNote;
+    } else {
+      const lines=$('hDirs').value.split(/\n/).map(l=>l.trim()).filter(Boolean), dirs=[];
+      for(const l of lines){ const m=l.split(/[\s,;]+/).map(Number); if(m.length<2||!isFinite(m[0])||!isFinite(m[1])) throw new Error('Cannot read the line “'+l+'”. Use: azimuth, elevation'); dirs.push({az:m[0],el:m[1]}); }
+      if(!dirs.length) throw new Error('Enter at least one direction.');
+      const chs=[], E=R.EL; let clamped=0;
+      for(const q of dirs){ if(q.el<E[0]||q.el>E[E.length-1]) clamped++; const [h0,h1]=interpDir(P,q.az,q.el); chs.push(h0,h1); }
+      const tag=fileTag(fs,taps), side={format:'hrir-set/1',...meta,channels:'interleaved pairs: channel 2k = left ear, 2k+1 = right ear for direction k',directions:dirs,file:`hrir_set_${tag}.wav`};
+      const files=[];
+      if(chs.length<=32){ files.push({name:`hrir_set_${tag}.wav`,data:wavFloat(chs,fs),mime:'audio/wav'}); }
+      else { side.file=null; side.left=b64f32(Float32Array.from(chs.filter((c,i)=>i%2===0).flatMap(c=>Array.from(c)))); side.right=b64f32(Float32Array.from(chs.filter((c,i)=>i%2===1).flatMap(c=>Array.from(c)))); side.layout='left/right: base64 little-endian Float32 [direction][tap]'; }
+      files.push({name:`hrir_set_${tag}.json`,data:JSON.stringify(side,null,1),mime:'application/json'}); let sofaNote='';
+      st.textContent='Writing SOFA …';
+      try{ files.push({name:`hrir_set_${tag}.sofa`,data:await sofaBytes(chs.filter((c,i)=>i%2===0),chs.filter((c,i)=>i%2===1),dirs.map(q=>q.az),dirs.map(q=>q.el),fs,taps,sofaComment(P)),mime:'application/x-hdf5'}); }
+      catch(e){ sofaNote=` SOFA could not be written (${e.message}).`; console.error(e); }
+      st.textContent='Saving …'; await saveFiles(`hrir_set_${tag}`,files);
+      st.textContent=`Exported ${dirs.length} directions, ${taps} taps at ${fs/1000} kHz: ${files.map(f=>f.name).join(' + ')}${DL&&files.length>1?' (in one ZIP)':''}.`+(clamped?` ${clamped} direction(s) lay outside the solved elevations and used the nearest row.`:'')+sofaNote;
+    }
+  }catch(err){ st.innerHTML=`<span class="warn">Export failed: ${esc(err.message)}</span>`; console.error(err); }
+  finally{ S.exporting=false; $('exHrir').disabled=false; }
+}
+$('exHrir').onclick=exportHrirs;
+const MSCRIPT_IR=`function hrir_json_to_sofa(jsonFile, sofaFile)
+% Convert hrir_grid.json (or a hrir_set.json that holds the data) from the browser
+% BEM app into SOFA SimpleFreeFieldHRIR. Needs the SOFA Toolbox: run SOFAstart first.
+%   hrir_json_to_sofa('hrir_grid.json','my_hrir.sofa')
+J = jsondecode(fileread(jsonFile));
+dec = @(s) typecast(matlab.net.base64decode(s),'single');
+L = double(reshape(dec(J.left),  J.taps, [])');   % M x N
+R = double(reshape(dec(J.right), J.taps, [])');
+if isfield(J,'az'), az = J.az(:); el = J.el(:); else, az = [J.directions.az]'; el = [J.directions.el]'; end
+M = size(L,1);
+Obj = SOFAgetConventions('SimpleFreeFieldHRIR');
+Obj.Data.IR = zeros(M,2,J.taps);
+Obj.Data.IR(:,1,:) = permute(L,[1 3 2]);
+Obj.Data.IR(:,2,:) = permute(R,[1 3 2]);
+Obj.Data.SamplingRate = J.fs;
+Obj.SourcePosition   = [az el 1.2*ones(M,1)];
+Obj.ReceiverPosition = [J.earLeft_m(:).'; J.earRight_m(:).'];
+Obj.GLOBAL_Comment   = sprintf('BEM from 3D scan, sphere extension above %d Hz, delays include %.1f ms base', J.hfExtension.aboveHz, 1000*J.delayBase_s);
+Obj = SOFAupdateDimensions(Obj);
+SOFAsave(sofaFile, Obj);
+end
+`;
+$('exHm').onclick=()=>saveFiles('hrir_json_to_sofa',[{name:'hrir_json_to_sofa.m',data:MSCRIPT_IR}]);
+
+/* ---------- export ---------- */
+const r6=x=>Math.round(x*1e6)/1e6;
+$('exJson').onclick=()=>{ const R=S.res; const idx=R.freqs.map((f,i)=>i).filter(i=>R.done[i]);
+  const pack=H=>({re:idx.map(i=>Array.from(H.re.subarray(i*R.nd,(i+1)*R.nd),r6)), im:idx.map(i=>Array.from(H.im.subarray(i*R.nd,(i+1)*R.nd),x=>-r6(x)))});
+  const out={format:'bem-hrtf/1',convention:'complex pressure at blocked ear-canal entrance / free-field pressure at head centre; time convention e^{+j w t} (ready for ifft)',
+    coordinates:'x front, y left, z up; azimuth from front toward left; elevation up',source:S.rawName,elements:R.meta.elements,validUpToHz:Math.round(R.meta.fValid),
+    earLeft_m:S.earL.map(r6),earRight_m:S.earR.map(r6),freqs:idx.map(i=>R.freqs[i]),az:R.dAz,el:R.dEl,left:pack(R.HL),right:pack(R.HR)};
+  save('hrtf_bem.json',JSON.stringify(out),'application/json'); };
+const MSCRIPT=`function hrtf_json_to_sofa(jsonFile, sofaFile)
+% Convert hrtf_bem.json from the browser BEM app into a SOFA file
+% (SimpleFreeFieldHRTF, complex spectra). Needs the SOFA Toolbox: run SOFAstart first.
+%   hrtf_json_to_sofa('hrtf_bem.json','my_hrtf.sofa')
+J   = jsondecode(fileread(jsonFile));
+f   = J.freqs(:);                       % N x 1
+az  = J.az(:);  el = J.el(:);           % M x 1
+HL  = J.left.re  + 1i*J.left.im;        % N x M
+HR  = J.right.re + 1i*J.right.im;
+M = numel(az); N = numel(f);
+Obj = SOFAgetConventions('SimpleFreeFieldHRTF');
+D = zeros(M,2,N);
+D(:,1,:) = permute(HL,[2 3 1]);
+D(:,2,:) = permute(HR,[2 3 1]);
+Obj.Data.Real = real(D);
+Obj.Data.Imag = imag(D);
+Obj.N = f.';                             % if SOFAupdateDimensions complains, try f
+Obj.SourcePosition   = [az el 1.2*ones(M,1)];
+Obj.ReceiverPosition = [J.earLeft_m(:).'; J.earRight_m(:).'];
+Obj.GLOBAL_Comment   = sprintf('BEM from 3D scan (%d elements), valid to about %d Hz', J.elements, J.validUpToHz);
+Obj = SOFAupdateDimensions(Obj);
+SOFAsave(sofaFile, Obj);
+end
+`;
+$('exM').onclick=()=>saveFiles('hrtf_json_to_sofa',[{name:'hrtf_json_to_sofa.m',data:MSCRIPT}]);
+function objText(V,F,eL,eR,r){ const info=triInfo(V,F), tag=new Uint8Array(info.n);
+  for(let t=0;t<info.n;t++){const c=[info.cen[3*t],info.cen[3*t+1],info.cen[3*t+2]]; if(Math.hypot(...sub(c,eL))<r) tag[t]=1; else if(Math.hypot(...sub(c,eR))<r) tag[t]=2;}
+  for(const [k,e] of [[1,eL],[2,eR]]) if(!tag.includes(k)){let b=0,bd=1e9; for(let t=0;t<info.n;t++){const d=Math.hypot(info.cen[3*t]-e[0],info.cen[3*t+1]-e[1],info.cen[3*t+2]-e[2]); if(d<bd){bd=d;b=t;}} tag[b]=k;}
+  const L=['# HRTF BEM mesh, millimetres, x front, y left, z up, origin between the ears','mtllib hrtf_materials.mtl','o Head'];
+  for(let i=0;i<V.length;i+=3) L.push(`v ${(V[i]*1000).toFixed(4)} ${(V[i+1]*1000).toFixed(4)} ${(V[i+2]*1000).toFixed(4)}`);
+  for(const [k,name] of [[0,'Skin'],[1,'Left ear'],[2,'Right ear']]){ L.push('usemtl '+name); for(let t=0;t<info.n;t++) if(tag[t]===k) L.push(`f ${F[3*t]+1} ${F[3*t+1]+1} ${F[3*t+2]+1}`); }
+  return L.join('\n')+'\n'; }
+const MTL='newmtl Skin\nKd 0.8 0.7 0.6\nnewmtl Left ear\nKd 0.1 0.3 0.9\nnewmtl Right ear\nKd 0.9 0.3 0.1\n';
+$('exBem').onclick=()=>saveFiles('hrtf_bem_mesh',[{name:'hrtf_bem_mesh.obj',data:objText(S.bem.V,S.bem.F,S.earL,S.earR,+$('rPatch').value/1000)},{name:'hrtf_materials.mtl',data:MTL}]);
+$('exFull').onclick=()=>saveFiles('hrtf_aligned_fullres',[{name:'hrtf_aligned_fullres.obj',data:objText(S.full.V,S.full.F,S.earL,S.earR,+$('rPatch').value/1000)},{name:'hrtf_materials.mtl',data:MTL}]);
+
+updateButtons(); updateZones();
+window.__S=S; window.__lm=afterLandmarks; window.__hr={loadH5,zipStore,hrirPrep,gridSpec,buildHrir,interpDir,sphereH,fft,dirVec,wavFloat};
+}
+</script>
+</body>
+</html>

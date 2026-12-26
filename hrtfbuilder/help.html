@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HRTFbuilder help</title>
+<meta name="claude:search" content="Help and guide for HRTFbuilder, a browser app that computes a personal head-related transfer function from a 3D head scan. It explains how to scan head and ears with an iPhone or a blue-laser 3D scanner, compares five scanners, walks through each step of the app and its exports, and lists fixes for common problems. A long documentation page with a dark-blue title band and tables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5fa,#070f26);--panel:light-dark(#fff,#0e1a3a);--ink:light-dark(#0b1f4b,#e6ebf7);--mute:light-dark(#55607a,#9aa6c4);--line:light-dark(#d7dceb,#22305a);--band:#0b1f4b;--acc:#e0115f;--link:light-dark(#1f5fd1,#8ab8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.15}
+a{color:var(--link)}code{overflow-wrap:anywhere;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:.92em}
+html{scroll-padding-top:20px}.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--band);color:#fff;padding:20px clamp(16px,3vw,32px);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px 24px}
+header h1{margin:0;font-size:clamp(28px,3.6vw,42px)}
+header p{margin:4px 0 0;color:#c9d3ee}
+header nav{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+header nav a{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;min-height:40px;display:inline-flex;align-items:center}
+header nav a.pri{background:var(--acc);border-color:var(--acc)}
+header nav a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+main{max-width:860px;margin:0 auto;padding:12px clamp(16px,3vw,32px) 48px}
+main h2{font-size:clamp(24px,3vw,30px);margin:40px 0 10px;padding-top:12px;border-top:2px solid var(--line)}
+main h3{font-size:20px;margin:28px 0 8px}
+main hr{display:none}
+main table{border-collapse:collapse;width:100%;font-size:15px;background:var(--panel)}
+main th,main td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+main th{background:light-dark(#e8ecf6,#13224a)}
+main li{margin:4px 0}
+main strong{color:light-dark(#0b1f4b,#fff)}
+footer{text-align:center;color:var(--mute);font-size:14px;padding:24px 16px 40px}
+</style>
+<header>
+  <div><h1>HRTFbuilder help</h1><p>By Justus Verhagen (with Claude Opus 5.5)</p></div>
+  <nav><a class="pri" href="index.html">Open HRTFbuilder</a><a href="https://justusverhagen.com">justusverhagen.com</a></nav>
+</header>
+<main>
+<p><strong>HRTFbuilder</strong> computes a personal head-related transfer function (HRTF) from a 3D scan of your head and shoulders, right in your web browser. Nothing is uploaded: the scan and all results stay on your computer.</p>
+<p>The method follows <a href="https://mesh2hrtf.org">Mesh2HRTF</a> by H. Ziegelwanger, W. Kreuzer, P. Majdak, F. Brinkmann and colleagues: a boundary element (BEM) simulation on a scanned mesh, with a small vibrating patch at each ear canal and reciprocity, so one solve per frequency gives every direction at once.</p>
+<p><strong>Contents:</strong> <a href="#quick-start">Quick start</a> · <a href="#1-getting-a-good-scan">1. Getting a good scan</a> · <a href="#2-using-the-app-step-by-step">2. Using the app</a> · <a href="#3-exports">3. Exports</a> · <a href="#4-accuracy-and-limits">4. Accuracy and limits</a> · <a href="#5-troubleshooting">5. Troubleshooting</a> · <a href="#6-credits-and-links">6. Credits and links</a></p>
+<hr />
+<h2 id="quick-start">Quick start</h2>
+<ol>
+<li><strong>Load a scan</strong> (STL, OBJ or PLY) in step 1. Check that the size reads about 150–200 mm ear to ear; if not, set the scan units by hand.</li>
+<li><strong>Click three landmarks</strong> in step 2: the left ear canal entrance, the right ear canal entrance and the tip of the nose.</li>
+<li><strong>Build the BEM mesh</strong> in step 3. Check that the pink ovals cover each whole ear and that the status line shows no warnings.</li>
+<li><strong>Run the solver</strong> in step 4. The estimate tells you how long it will take; keep the computer awake.</li>
+<li><strong>Look at the results:</strong> spectra, heatmaps, ITD and ILD, and the surface pressure in the 3D view.</li>
+<li><strong>Export</strong> in steps 5 and 6: HRTF data, or impulse responses (HRIRs) as WAV, JSON and SOFA.</li>
+</ol>
+<p>New to it? Press <strong>Test sphere</strong> in step 1 and run it first. HRTFbuilder then compares its own result with the exact answer for a rigid sphere and shows the difference in dB, so you can see the whole workflow in a few minutes.</p>
+<hr />
+<h2 id="1-getting-a-good-scan">1. Getting a good scan</h2>
+<p>The scan decides the quality of your HRTF more than any setting in the app. The head and shoulders can be rough, but the ears need detail of about <strong>1 mm</strong>, including the cavities of the outer ear: the concha, the cymba and the hollow behind the fold of the antihelix. Above about 6–8 kHz, those cavities create the spectral notches your brain uses to judge elevation and front versus back.</p>
+<h3 id="what-the-mesh-needs">What the mesh needs</h3>
+<ul>
+<li><strong>One closed surface</strong> of head, neck and (ideally) shoulders. HRTFbuilder closes the neck or torso cut and small holes for you, but large missing areas around the ears cannot be invented.</li>
+<li><strong>Ears as detailed as you can get them.</strong> The ear canal itself is not needed: the model blocks the canal at its entrance, like a blocked-ear-canal measurement. Scan the concha floor up to the canal opening.</li>
+<li><strong>Hair flattened</strong> under a thin swim cap, or gelled flat. The model treats everything as hard skin, so fluffy hair scans as noise and sound reflects off it as if it were solid.</li>
+<li><strong>No glasses, earrings or headphones.</strong> Keep the ears free.</li>
+<li><strong>Units known.</strong> Most scanners export in millimetres; HRTFbuilder guesses and lets you override.</li>
+</ul>
+<h3 id="the-workflow-that-works-a-rough-head-pass-plus-close-ear-passes">The workflow that works: a rough head pass plus close ear passes</h3>
+<p>No affordable scanner captures a whole head and fine ear detail in one go. Researchers scan the head coarsely and each ear up close, then merge the scans:</p>
+<ol>
+<li><strong>Head pass:</strong> the person sits on a swivel stool, eyes closed; the helper scans slowly all round the head, neck and shoulders.</li>
+<li><strong>Ear passes:</strong> one close pass per ear, from 10–30 cm, sweeping over and under the rim (helix) and into the concha from several angles.</li>
+<li><strong>Merge:</strong> align the passes (in the scanner's own software, or in <a href="https://www.meshlab.net">MeshLab</a> or <a href="https://www.cloudcompare.org">CloudCompare</a>), cut the coarse ear out of the head scan, and join the detailed ear in its place. The open-source <em>Pinna2HRTF</em> tool automates much of this for Mesh2HRTF projects.</li>
+<li><strong>Export</strong> as STL, OBJ or PLY and load the result into HRTFbuilder.</li>
+</ol>
+<h3 id="option-a-an-iphone-almost-free">Option A: an iPhone (almost free)</h3>
+<p>Use the <strong>front Face ID camera (TrueDepth)</strong>, not the rear LiDAR. A 2026 study comparing phone methods for Mesh2HRTF found LiDAR too coarse for ears, and TrueDepth the best balance of effort and detail, with ear dimensions within about 0.2 mm of a dedicated handheld scanner.</p>
+<ul>
+<li><strong>Apps:</strong> <em>Heges 3D Scanner</em> (free download; scanning and export $7.99, one-time) at its 0.5 mm precision setting, or <em>EM3D: Ethan Makes 3D Scanner</em> by Brawny Lads (free to scan; STL export $6.99, one-time). Prices are from the US App Store in December 2026.</li>
+<li><strong>Seeing the screen:</strong> the front camera faces the ear, so the person holding the phone can't see its screen. Heges's <em>Share Screen</em> and EM3D's <em>Mirror Saver</em> show the live view on a second iPhone or iPad.</li>
+<li><strong>Older is better here:</strong> Heges's developer notes that the TrueDepth camera from the iPhone 13 onward gives slightly lower accuracy, and recommends an iPhone 12 or older. A used iPhone 11 or 12 kept just for scanning is a cheap upgrade.</li>
+<li><strong>Check before you pay:</strong> scan one ear twice with each app and compare the meshes. Keep the app whose repeat scans agree best around the concha.</li>
+</ul>
+<h3 id="option-b-a-scanner-with-blue-laser-lines-for-the-ears-recommended">Option B: a scanner with blue laser lines for the ears (recommended)</h3>
+<p>For the best ear detail, use a handheld scanner that combines an <strong>infrared mode</strong> for the head with <strong>blue laser lines</strong> for the ears. Blue laser lines resolve finer detail at close range than infrared light, and short-wavelength blue light stays near the surface of skin instead of scattering into it, so the lines stay sharp on the ear's thin folds.</p>
+<p><strong>Eye safety comes first.</strong> These lasers are low-power (the Einstar 2's laser is listed as Class 2), but never shine them near open eyes:</p>
+<ul>
+<li>Scan the <strong>head and face in infrared mode only</strong>.</li>
+<li>Use the <strong>blue laser only for the ear passes</strong>, with the person's eyes <strong>closed and covered</strong> by something opaque, such as a blackout sleep mask, or cotton pads under black tape. Dark eye make-up is not protection.</li>
+<li>Covering the eyes costs nothing acoustically: the area around the eyes barely affects the HRTF.</li>
+</ul>
+<p><strong>Markers for the laser passes.</strong> Most blue-laser modes track the scanner's position with small reflective marker stickers:</p>
+<ul>
+<li>Put 3 mm markers on <strong>skin over bone</strong> in an irregular ring <strong>2–6 cm around each ear</strong>: the cheek in front of the ear, the bone behind it, the temple and the upper neck.</li>
+<li><strong>Never put markers on the ear itself.</strong> The software fills the small hole under each marker, which is harmless on the cheek but would change the ear's shape.</li>
+<li>Stick them to skin, not to a swim cap, which can slide.</li>
+<li>Record the markers during the infrared head pass too, so the ear passes align to the head automatically.</li>
+</ul>
+<h3 id="the-five-scanners-most-likely-to-work-under-about-1000">The five scanners most likely to work (under about $1,000)</h3>
+<p>Ranked for this head-plus-ears workflow with blue-laser ear passes. Prices and software notes as of December 2026: check current prices, and download each scanner's free software and make sure it runs on your computer <strong>before</strong> you buy. No consumer scanner has yet been validated for HRTF simulation, so this ranking is a judgement from specifications, software support and reviews.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Scanner</th>
+<th>Approx. price</th>
+<th>Blue laser</th>
+<th>Markers for laser passes?</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Shining3D Einstar 2</strong></td>
+<td>$850–1,050</td>
+<td>17 lines</td>
+<td>Yes</td>
+<td>Infrared mode for the head, laser mode for the ears; laser resolves down to 0.05 mm from 100 mm away. Mac software needs macOS Tahoe 26.2 or later, an M1 Mac or newer, 16 GB RAM.</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Creality Pika</strong></td>
+<td>$604–699</td>
+<td>7 parallel lines</td>
+<td>No, when plugged in by cable</td>
+<td>Laser about 0.03 mm, infrared about 0.1 mm. Marker-free laser scanning is a real plus for ears. Creality recommends an M3 or newer Mac with 32 GB; some users report software connection problems.</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Revopoint POP 4</strong></td>
+<td>about $713</td>
+<td>30 crossing lines</td>
+<td>Likely</td>
+<td>Small, close-range scanner with infrared face modes. Plan on markers for the laser passes.</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Shining3D Einstar (original)</strong></td>
+<td>$600–860</td>
+<td>None</td>
+<td>n/a</td>
+<td>Infrared only, but made for people, with a hair mode. The safe choice if you don't want lasers.</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Creality CR-Scan Otter</strong></td>
+<td>$720–800</td>
+<td>None</td>
+<td>n/a</td>
+<td>Four infrared cameras cover both ear and head distances; some users report calibration problems.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="option-c-an-ear-impression">Option C: an ear impression</h3>
+<p>No optical scanner fully sees behind the antihelix fold or deep into the concha. An audiologist can take a silicone ear impression (the kind used for custom in-ear monitors). Scan it with any small-object scanner and align it into the ear scan to fill the hidden parts.</p>
+<h3 id="check-your-scan-before-you-simulate">Check your scan before you simulate</h3>
+<ul>
+<li><strong>Scale:</strong> measure your ear length with a ruler and compare it with the mesh.</li>
+<li><strong>Repeatability:</strong> scan one ear twice. If the cavities look different each time, the scan is not capturing them.</li>
+<li><strong>Test object:</strong> the <a href="https://sourceforge.net/p/hrtf-examples/code/ci/master/tree/Kemar_for_Mesh2HRTF/">KEMAR mesh for Mesh2HRTF</a> is a known shape. Running it through HRTFbuilder and comparing with published KEMAR HRTFs shows what the app gets right.</li>
+</ul>
+<hr />
+<h2 id="2-using-the-app-step-by-step">2. Using the app, step by step</h2>
+<h3 id="step-1-scan">Step 1: Scan</h3>
+<p>Load an STL, OBJ or PLY file. The status shows the vertex and triangle count and the size in mm. <strong>Scan units</strong> are detected automatically; if the size looks wrong (a head is about 150–200 mm wide), choose the unit by hand. Your landmarks are kept when you change units.</p>
+<p><strong>Test sphere</strong> loads a rigid sphere of radius 87.5 mm with the landmarks already set, for a quick check of the whole workflow against the exact solution.</p>
+<h3 id="step-2-landmarks">Step 2: Landmarks</h3>
+<p>Press <strong>Left ear</strong>, <strong>Right ear</strong> or <strong>Nose tip</strong>, then click that spot on the scan. Pick the <strong>centre of each ear canal entrance</strong>, where a blocked-ear-canal microphone would sit. The app then sets up the head coordinate system: origin midway between the ears, x forward, y to the left, z up. Azimuth runs from 0° (front) through 90° (left); elevation is positive upward.</p>
+<p>Warnings appear if left and right look swapped, or if the ear-to-ear distance isn't plausible for a head (usually wrong units).</p>
+<h3 id="step-3-bem-mesh">Step 3: BEM mesh</h3>
+<p>The app rebuilds your scan into a mesh the solver can use: fine around the ears, coarser further away.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pinna element size</td>
+<td>2.5 mm</td>
+<td>Element size inside the pinna zones. Should be no larger than the thinnest cartilage (about 2–3 mm), or thin folds collapse.</td>
+</tr>
+<tr>
+<td>Ear source patch radius</td>
+<td>3 mm</td>
+<td>Size of the small vibrating patch at each ear canal that acts as the source (reciprocity).</td>
+</tr>
+<tr>
+<td>Pinna zone height × width × depth</td>
+<td>79 × 51 × 72 mm</td>
+<td>The pink ovals drawn in the 3D view. Adjust until each oval covers the whole ear.</td>
+</tr>
+<tr>
+<td>Zone centre above / behind canal</td>
+<td>5 / 14 mm</td>
+<td>Shifts the ovals, since the canal sits near the front-lower part of the ear.</td>
+</tr>
+<tr>
+<td>Mid zone valid up to</td>
+<td>7000 Hz</td>
+<td>Sets the element size in the mid zone (8 elements per wavelength by default).</td>
+</tr>
+<tr>
+<td>Mid zone radius from canal</td>
+<td>66 mm</td>
+<td>How far from each canal the mid-zone element size applies. Must reach past the ovals.</td>
+</tr>
+<tr>
+<td>Grading slope beyond</td>
+<td>0.15</td>
+<td>How fast elements grow with distance beyond the mid zone.</td>
+</tr>
+<tr>
+<td>Coarsest element</td>
+<td>8 mm</td>
+<td>Largest element size (torso, back of the head). 15–25 mm is plenty for the torso and makes the solve much faster.</td>
+</tr>
+<tr>
+<td>Elements per wavelength</td>
+<td>8</td>
+<td>Accuracy rule: 8 gives within about 1 dB on the test sphere.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Use mesh as-is</strong> skips the rebuilding, for a mesh you have already prepared elsewhere. <strong>Keep only the largest piece</strong> removes loose fragments; untick it if an ear was scanned as a separate shell.</p>
+<p>After building, the status reports the element count, the frequency the mesh is accurate to, and any problems. A summary line explains the three zones and tells you when settings have changed since the last build.</p>
+<h3 id="step-4-solve">Step 4: Solve</h3>
+<p>Choose the frequency range, number of frequencies, direction grid, parallel workers and memory limit, then press <strong>Run</strong>.</p>
+<ul>
+<li><strong>Time:</strong> the estimate shown before you run is rough; the live estimate during the run becomes accurate after the first few frequencies. Time grows with the square of the element count: 30% fewer elements makes each frequency about twice as fast. A detailed 17,000-element mesh can take a few hours; 8,000–10,000 elements, under an hour.</li>
+<li><strong>Memory:</strong> each worker holds its own matrix, about (elements)² × 8 bytes, so 10,000 elements need about 0.8 GB per worker. Keep the memory limit at no more than about half your RAM.</li>
+<li><strong>Workers:</strong> use about one per performance core, leaving one or two free.</li>
+<li><strong>Direction grid:</strong> costs almost nothing. All directions come from the same solve, so a 2° grid adds only a few percent to the run time.</li>
+<li><strong>Keep the computer awake</strong> during long runs (on a Mac, run <code>caffeinate -i</code> in Terminal), and don't reload the page: a reload loses the results.</li>
+</ul>
+<h3 id="results">Results</h3>
+<ul>
+<li><strong>Magnitude at the selected direction:</strong> left and right ear spectra, with the rigid-sphere model dashed for comparison.</li>
+<li><strong>Heatmap:</strong> left ear across all azimuths at one elevation, or around the median plane (front, overhead, back).</li>
+<li><strong>ITD and ILD around the head:</strong> interaural time difference (phase, ≤ 500 Hz) and level difference (band mean).</li>
+<li><strong>Solver check:</strong> iterations per frequency. A sharp rise means you are above the mesh's valid frequency.</li>
+<li><strong>3D view:</strong> the scan, the BEM mesh (ear patches in pink), and the surface pressure for a source in the left ear at the selected frequency.</li>
+</ul>
+<hr />
+<h2 id="3-exports">3. Exports</h2>
+<p>All file names include the sample rate and filter length where relevant, for example <code>hrir_set_44.1kHz_512taps.wav</code>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Button</th>
+<th>What you get</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>HRTF data (JSON)</strong></td>
+<td>Complex HRTFs for the whole solved grid, in the e<sup>+jωt</sup> convention (ready for an inverse FFT).</td>
+</tr>
+<tr>
+<td><strong>MATLAB converter: JSON → SOFA</strong></td>
+<td>A small MATLAB script (no data) that turns the HRTF JSON into a SOFA file with the SOFA Toolbox.</td>
+</tr>
+<tr>
+<td><strong>BEM mesh (OBJ)</strong></td>
+<td>The solver's mesh, in mm, with "Left ear" and "Right ear" material groups.</td>
+</tr>
+<tr>
+<td><strong>Full-res mesh for Mesh2HRTF (OBJ)</strong></td>
+<td>Your aligned scan at full resolution, for a full-band Mesh2HRTF run.</td>
+</tr>
+<tr>
+<td><strong>Export HRIRs, these directions</strong></td>
+<td>A 32-channel float WAV (16 directions × left/right: channel 2k is the left ear and 2k+1 the right ear for direction k), plus JSON and SOFA.</td>
+</tr>
+<tr>
+<td><strong>Export HRIRs, whole solved grid</strong></td>
+<td>JSON and SOFA with every solved direction.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The direction list is prefilled with a 16-channel layout: L/R pairs at ±30°, ±60°, ±90°, ±120° and ±150° at ear level and ±30° and ±90° at 40° elevation, then centre speakers at 0° (ear level) and 0° at 45° elevation. Edit it freely, one "azimuth, elevation" per line.</p>
+<p><strong>How the impulse responses are made:</strong> the solved spectra are resampled onto a linear frequency grid. Below the lowest solved frequency they ease to 0 dB; above the mesh's valid frequency they cross-fade over one octave into the rigid-sphere model. Each response is minimum-phase, with the ear's delay added back as an exact fractional delay, plus a fixed 1 ms base delay so no delay is negative. The SOFA files use the standard <em>SimpleFreeFieldHRIR</em> convention and were checked with an independent SOFA reader.</p>
+<hr />
+<h2 id="4-accuracy-and-limits">4. Accuracy and limits</h2>
+<ul>
+<li><strong>The solver</strong> matches the exact rigid-sphere solution to about 0.1–0.3 dB RMS with 8 elements per wavelength.</li>
+<li><strong>In a browser,</strong> a dense solver handles roughly 5,000–20,000 elements, which covers a head and torso up to about 6–10 kHz. That captures ITD, ILD, head shadow, torso reflections and the first concha resonance, but not the 8–16 kHz pinna notches that matter most for elevation and front/back.</li>
+<li><strong>Above the valid frequency,</strong> HRIRs continue with a smooth rigid-sphere model: good for left/right and externalisation, without your own pinna notches.</li>
+<li><strong>Full band:</strong> export the full-resolution mesh and run <a href="https://mesh2hrtf.org">Mesh2HRTF</a>, whose fast solver reaches 20 kHz with about 1 mm elements at the ears.</li>
+<li><strong>Above about 8 kHz, the scan sets the accuracy:</strong> ear cavities need sub-millimetre detail.</li>
+<li><strong>Not modelled:</strong> hair (treated as rigid), clothing, and the ear canal (blocked at its entrance).</li>
+</ul>
+<hr />
+<h2 id="5-troubleshooting">5. Troubleshooting</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Message or problem</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"Between the ears is not a human head"</td>
+<td>The scan units are wrong. Choose the unit the app suggests in step 1; your landmarks are kept.</td>
+</tr>
+<tr>
+<td>"Ear landmark is not on the scan surface"</td>
+<td>It was probably picked on a piece removed by "Keep only the largest piece". Untick that box, or merge the ear into the head mesh first.</td>
+</tr>
+<tr>
+<td>"The BEM mesh smoothed over that spot"</td>
+<td>The landmark is deep in the canal or concha. Lower the pinna element size, or click nearer the canal opening.</td>
+</tr>
+<tr>
+<td>Many non-manifold edges</td>
+<td>Thin parts of the pinna are thinner than the elements. Lower the pinna element size (2 mm) and check that the ovals cover the whole ear. A few repaired edges are harmless.</td>
+</tr>
+<tr>
+<td>"The mid zone doesn't reach past the pinna ovals"</td>
+<td>Make the mid zone radius larger.</td>
+</tr>
+<tr>
+<td>Fewer workers used than set</td>
+<td>The memory limit is reached. Raise the limit (up to about half your RAM) or use fewer elements.</td>
+</tr>
+<tr>
+<td>Run very slow</td>
+<td>Most elements usually come from a small coarsest-element setting. Try 15–25 mm.</td>
+</tr>
+<tr>
+<td>Export HRIRs says "solver still running"</td>
+<td>Wait for "Finished" in the log, or press Stop to export what is done.</td>
+</tr>
+<tr>
+<td>"SOFA could not be written"</td>
+<td>The SOFA library couldn't load (it needs an internet connection the first time). The WAV and JSON are still saved; use the MATLAB converter instead.</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="6-credits-and-links">6. Credits and links</h2>
+<ul>
+<li><strong>Method:</strong> <a href="https://mesh2hrtf.org">Mesh2HRTF</a> by H. Ziegelwanger, W. Kreuzer, P. Majdak, F. Brinkmann and colleagues · <a href="https://github.com/Any2HRTF/Mesh2HRTF/wiki">Mesh2HRTF wiki</a> · <a href="https://sourceforge.net/p/hrtf-examples/code/ci/master/tree/Kemar_for_Mesh2HRTF/">KEMAR mesh for Mesh2HRTF</a>. HRTFbuilder follows their approach but is an independent implementation, not their code.</li>
+<li><strong>Libraries:</strong> <a href="https://threejs.org">three.js</a> for the 3D view; <a href="https://github.com/usnistgov/h5wasm">h5wasm</a> for writing SOFA files.</li>
+<li><strong>Author:</strong> Justus Verhagen, with Claude Opus 5.5 · <a href="https://justusverhagen.com">justusverhagen.com</a></li>
+</ul>
+<p>HRTFbuilder is an experimental tool, offered as is. Treat its results as an approximation of your HRTF, and check them by listening.</p>
+</main>
+<footer><a href="index.html">HRTFbuilder</a> · <a href="https://justusverhagen.com">justusverhagen.com</a></footer>
+</body>
+</html>
