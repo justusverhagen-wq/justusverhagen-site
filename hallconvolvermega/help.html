@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HallconvolverMEGA help</title>
+<meta name="claude:search" content="Help and guide for Hall convolver Mega, a browser app that plays stereo music on a front pair plus up to 22 surround speakers, each convolved with a directional room impulse response of a real concert hall, with an optional dereverb of the surround feed. It covers setup, speaker layout, each section of the app, the hall model and troubleshooting. A long documentation page with a dark-blue title band and tables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5fa,#070f26);--panel:light-dark(#fff,#0e1a3a);--ink:light-dark(#0b1f4b,#e6ebf7);--mute:light-dark(#55607a,#9aa6c4);--line:light-dark(#d7dceb,#22305a);--band:#0b1f4b;--acc:#e0115f;--link:light-dark(#1f5fd1,#8ab8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.15}
+a{color:var(--link)}code{overflow-wrap:anywhere;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:.92em}
+html{scroll-padding-top:20px}.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--band);color:#fff;padding:20px clamp(16px,3vw,32px);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px 24px}
+header h1{margin:0;font-size:clamp(28px,3.6vw,42px)}
+header p{margin:4px 0 0;color:#c9d3ee}
+header nav{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+header nav a{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;min-height:40px;display:inline-flex;align-items:center}
+header nav a.pri{background:var(--acc);border-color:var(--acc)}
+header nav a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+main{max-width:860px;margin:0 auto;padding:12px clamp(16px,3vw,32px) 48px}
+main h2{font-size:clamp(24px,3vw,30px);margin:40px 0 10px;padding-top:12px;border-top:2px solid var(--line)}
+main h3{font-size:20px;margin:28px 0 8px}
+main hr{display:none}
+main table{border-collapse:collapse;width:100%;font-size:15px;background:var(--panel)}
+main th,main td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+main th{background:light-dark(#e8ecf6,#13224a)}
+main li{margin:4px 0}
+main strong{color:light-dark(#0b1f4b,#fff)}
+footer{text-align:center;color:var(--mute);font-size:14px;padding:24px 16px 40px}
+</style>
+<header>
+  <div><h1>HallconvolverMEGA help</h1><p>By Justus Verhagen (with Claude Opus 5.5)</p></div>
+  <nav><a class="pri" href="index.html">Open HallconvolverMEGA</a><a href="https://justusverhagen.com">justusverhagen.com</a></nav>
+</header>
+<main>
+<p><strong>Hall convolver Mega</strong> turns a stereo recording into an immersive concert-hall presentation. The original stereo plays unchanged on the front pair, while up to 22 surround channels each get the music convolved with a directional room impulse response (RIR) of a real hall. "Mega" adds an optional dereverb pre-pass: the surround feed can be cleaned of the recording's own hall reverb before your chosen hall's reverb is added.</p>
+<p><strong>Contents:</strong> <a href="#what-you-need">What you need</a> · <a href="#quick-start">Quick start</a> · <a href="#speaker-layout-and-outputs">Speaker layout</a> · <a href="#1-output-engine-and-headphone-monitor">1 Output engine</a> · <a href="#2-source">2 Source</a> · <a href="#2b-dereverb-the-surround-feed">2b Dereverb</a> · <a href="#3-room-impulse-responses">3 RIRs</a> · <a href="#4-mix">4 Mix</a> · <a href="#5-offline-render">5 Offline render</a> · <a href="#6-hall-model-ray-traced-directional-rirs">6 Hall model</a> · <a href="#troubleshooting">Troubleshooting</a> · <a href="#credits">Credits</a></p>
+<hr />
+<h2 id="what-you-need">What you need</h2>
+<ul>
+<li><strong>Google Chrome</strong> on a Mac or PC. The app uses Chrome's Web Audio features (audio worklets, multichannel output, folder access). Other browsers may play only two channels or block parts of the app.</li>
+<li><strong>A multichannel audio interface</strong> (for example a MOTU 24-output unit) with one amplified speaker per output, or just <strong>headphones</strong> using the binaural monitor.</li>
+<li><strong>Music files</strong> (WAV, FLAC, AIFF, MP3, M4A, OGG, Opus), a <strong>live input</strong> from the interface, or <strong>Apple Music</strong> routed through a free virtual cable.</li>
+<li><strong>On a Mac:</strong> in <em>Audio MIDI Setup</em>, select your interface, choose <em>Configure Speakers</em> and set a multichannel layout. Chrome only offers as many outputs as macOS's speaker configuration allows. That menu stops at 16 channels; more channels need an extra system step.</li>
+</ul>
+<p>Latency doesn't matter for listening to recordings, so the app favours stability: large buffers by default, and an offline render for perfect, dropout-free files.</p>
+<hr />
+<h2 id="quick-start">Quick start</h2>
+<ol>
+<li><strong>Section 1:</strong> choose your output device (press <em>Show device names</em> once so Chrome reveals the names), set <em>Convolved channels</em> (default 16) and <em>of which median (C)</em> (default 2), and press <strong>Start / restart engine</strong>. Use <strong>Test outputs</strong> to check each speaker.</li>
+<li><strong>Section 6:</strong> pick a hall from the list (98 concert halls and opera houses from Beranek's book, plus two generic models) and press <strong>Ray-trace &amp; load into channels</strong>. Or load your own RIR set in section 3.</li>
+<li><strong>Section 2:</strong> press <strong>Select folder…</strong> or <strong>Select files…</strong> and press <strong>▶ Play</strong>.</li>
+<li><strong>Section 4:</strong> balance <em>Front level</em> and <em>Surround level</em> (surrounds start at −12 dB) and set <em>Master</em>.</li>
+<li><strong>Optional:</strong> in <strong>2b</strong>, tick <em>Dereverb the music that feeds the hall RIRs</em> and press <strong>Apply to whole list</strong> for an album.</li>
+<li><strong>Optional:</strong> in <strong>5</strong>, render a track to a multichannel or binaural WAV for perfect playback anywhere.</li>
+</ol>
+<p>No speakers yet? Tick <strong>Headphone monitor (binaural)</strong> in section 1 to hear the whole hall on headphones.</p>
+<hr />
+<h2 id="speaker-layout-and-outputs">Speaker layout and outputs</h2>
+<ul>
+<li><strong>Outputs 1 and 2 are the front pair:</strong> the original stereo, with no convolution, high-pass or delay; only its level and the master volume apply.</li>
+<li><strong>Convolved channels start at output 3</strong>, as left/right pairs: <strong>odd outputs are left, even outputs are right.</strong></li>
+<li><strong>Median (C) speakers</strong> (on the centre line, azimuth 0° or 180°) take the outputs after the pairs and are labelled C.</li>
+<li><strong>Directions:</strong> azimuth 0° = stage, 90° = left, 180° = behind, 270° = right; positive elevation = up.</li>
+</ul>
+<p>Default layout for 16 convolved channels with 2 median speakers:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Outputs</th>
+<th>Direction (azimuth / elevation)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3 / 4</td>
+<td>30° / 0° (L) · 330° / 0° (R)</td>
+</tr>
+<tr>
+<td>5 / 6</td>
+<td>60° / 0° · 300° / 0°</td>
+</tr>
+<tr>
+<td>7 / 8</td>
+<td>90° / 0° · 270° / 0°</td>
+</tr>
+<tr>
+<td>9 / 10</td>
+<td>120° / 0° · 240° / 0°</td>
+</tr>
+<tr>
+<td>11 / 12</td>
+<td>150° / 0° · 210° / 0°</td>
+</tr>
+<tr>
+<td>13 / 14</td>
+<td>30° / 40° · 330° / 40°</td>
+</tr>
+<tr>
+<td>15 / 16</td>
+<td>90° / 40° · 270° / 40°</td>
+</tr>
+<tr>
+<td>17, 18 (C)</td>
+<td>0° / 0° · 0° / 45°</td>
+</tr>
+</tbody>
+</table></div>
+<p>Edit any direction in the section 3 table so it matches where your speakers really are, then re-run the hall model (it pans to these directions).</p>
+<hr />
+<h2 id="1-output-engine-and-headphone-monitor">1. Output engine and headphone monitor</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Output, Sample rate</td>
+<td>The interface to play through, and its sample rate (44.1–96 kHz). Match the rate set in Audio MIDI Setup.</td>
+</tr>
+<tr>
+<td>Buffer</td>
+<td><em>Large (most stable)</em> is the default; smaller buffers lower latency but risk dropouts.</td>
+</tr>
+<tr>
+<td>Convolved channels / of which median (C)</td>
+<td>How many surround channels, and how many of them sit on the centre line. Changing either resets the default directions and outputs (loaded RIRs, gains, high-pass and delay settings are kept).</td>
+</tr>
+<tr>
+<td>Start / restart engine, Test outputs</td>
+<td>Starts audio; the test plays a signal on each output in turn and says whether it is left, right, centre or front.</td>
+</tr>
+<tr>
+<td>Headphone monitor (binaural)</td>
+<td>Renders all speakers to headphones with an HRTF.</td>
+</tr>
+<tr>
+<td>HRTF</td>
+<td><em>KEMAR (MIT)</em> measurements, or your own from <a href="../hrtfbuilder/">HRTFbuilder</a>: choose <em>From HRTFbuilder…</em> and pick its export (<code>hrir_grid.json</code>, or <code>hrir_set.json</code> with its WAV, or the ZIP). The choice is remembered.</td>
+</tr>
+<tr>
+<td>diffuse-field EQ, front pair ±°, headphone trim, limiter</td>
+<td>Tone balance for headphones, the angle of the virtual front pair, a level trim (default −6 dB) and a safety limiter with a peak meter.</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="2-source">2. Source</h2>
+<ul>
+<li><strong>Music folder / file:</strong> <em>Select folder…</em> loads every audio file in a folder and its subfolders; <em>Select files…</em> loads chosen files. Use the playlist, <em>◀︎ Prev</em> / <em>Next ▶︎</em>, <em>Repeat list</em> and the position slider. <em>Decoded playback</em> is a fallback if a file won't stream.</li>
+<li><strong>MOTU USB input:</strong> plays whatever arrives at the chosen input pair. If Chrome only shows inputs 1–2, route the pair you want to 1–2 in MOTU's CueMix or web app.</li>
+<li><strong>Apple Music:</strong> a browser can't tap Apple Music directly, so route it through a free virtual cable:
+  1. Install <em>BlackHole 2ch</em> (existential.audio/blackhole).
+  2. In Audio MIDI Setup, set BlackHole to the same sample rate as the app.
+  3. In Apple Music or macOS Sound, set the output to <em>BlackHole 2ch</em> (not the interface, or you'll also hear it dry).
+  4. Choose BlackHole in the app and press <em>Start Apple Music capture</em>. Apple Music's volume slider is then the input level.</li>
+<li><strong>Input gain</strong> trims the level of any source.</li>
+</ul>
+<hr />
+<h2 id="2b-dereverb-the-surround-feed">2b. Dereverb the surround feed</h2>
+<p>Most classical recordings already contain the recording hall's reverb. Adding a second hall on top can sound muddy, so Mega can feed the surround convolvers a <strong>dereverbed copy</strong> of the music. The front pair always keeps the original recording.</p>
+<ul>
+<li><strong>Turn it on</strong> with <em>Dereverb the music that feeds the hall RIRs</em>. Compare with <em>Original feed</em> / <em>Dereverbed feed</em>; <em>Match level</em> keeps the surround level equal when you switch.</li>
+<li><strong>Presets:</strong> <em>Gentle</em>, <em>Mild</em>, <em>Strong</em> and <em>Surround</em> (the default and suggested start). Stronger settings than you'd use on the front pair usually stay inaudible here, because the feed is smeared again by the hall RIRs and arrives from diffuse directions.</li>
+<li><strong>Hall decay:</strong> the dereverb needs the recording hall's decay time per octave band, measured from the music itself. <em>The whole list (pooled, best)</em> measures the decays after clean stops across every track in the list (one album, one hall) and uses one pooled estimate; <em>each track on its own</em> treats tracks separately.</li>
+<li><strong>Processing</strong> runs in the background, faster than real time: when a track is played, for the next track ahead of time (<em>Prepare next track</em>), or for every track with <strong>Apply to whole list</strong>. <em>Wait for it before playing</em> holds playback until the dereverbed feed is ready; otherwise playback starts with the original and switches over.</li>
+<li><strong>Storage:</strong> results are kept on disk in this browser (16-bit, about 10 MB per stereo minute) and found again when you reopen the same files. Changing a setting makes a new version. <em>Clear stored tracks</em> deletes them all.</li>
+<li><strong>Timing:</strong> the dereverbed feed is sample-locked to the original and its processing delay is removed, so the surrounds stay exactly in time with the front pair.</li>
+</ul>
+<hr />
+<h2 id="3-room-impulse-responses">3. Room impulse responses</h2>
+<ul>
+<li><strong>Load set…</strong> loads RIR files (WAV, FLAC, AIFF), sorted by name:</li>
+<li>one file per channel → channels 1…N (a stereo file = the responses to the left and right source; a mono file is used for both);</li>
+<li>2×N mono files → consecutive left-source/right-source pairs;</li>
+<li>one multichannel file → N mono channels, or K×N channels for K stage sources, using the chosen <em>file layout</em>.
+  For a set exported by this app, select its WAV: directions, outputs and stage sources are restored (older exports also need their TXT).</li>
+<li><strong>Generate demo RIRs</strong> makes a quick synthetic set; <strong>Clear</strong> empties the table. Or generate real halls in section 6.</li>
+<li><strong>Stage sources:</strong> with 2 sources, each output = L∗h<sub>L</sub> + R∗h<sub>R</sub>. With 3, 5 or 7, the stereo signal is first split into one feed per stage position (energy-preserving, about 21 ms extra latency, taken from the RIRs' silent start). <em>Play with</em> chooses how many to use; <em>Recording type</em> and <em>spread</em> tune the split to how the recording was made (pan-potted/coincident, mixed, near-coincident or spaced).</li>
+<li><strong>Shared late tail after 150 ms:</strong> with 3, 5 or 7 sources, only the first 150 ms is convolved per source and the long tail is shared, which saves a lot of processing.</li>
+<li><strong>Max IR length</strong> (default 4 s), <strong>Trim tail below −80 dB</strong> and <strong>Normalize</strong> (one common gain, keeping level differences between channels).</li>
+<li><strong>Per channel:</strong> output, azimuth, elevation, <strong>high-pass</strong> (linear-phase, 48 dB/octave Linkwitz–Riley shape, −6 dB at the cutoff, 20–400 Hz, 0 = off), <strong>delay</strong> (0–20 ms), gain (double-click = 0 dB), mute and solo. <em>Set all high-pass</em> and <em>Set all delays</em> change every channel at once.</li>
+</ul>
+<hr />
+<h2 id="4-mix">4. Mix</h2>
+<p><em>Front level</em>, <em>Surround level</em> and <em>Master</em>, each with a mute. Surrounds start at −12 dB and master at −6 dB. Raise the surrounds slowly until the hall feels present without the front image blurring.</p>
+<hr />
+<h2 id="5-offline-render">5. Offline render</h2>
+<p><strong>Render music file → multichannel WAV</strong> renders the selected track with the current RIRs, gains, mutes and routing, faster than real time, then downloads a 24-bit WAV with one channel per output, ready to play through your interface from any multichannel player. Rough size: 16 channels × 5 minutes ≈ 640 MB.</p>
+<ul>
+<li><em>Normalize output peak to −1 dBFS</em> avoids clipping.</li>
+<li><em>Binaural stereo (headphones)</em> renders a two-channel headphone version instead.</li>
+<li>With the dereverbed feed selected in 2b, the convolved outputs use it, and the file name ends in <code>_derev</code>.</li>
+</ul>
+<hr />
+<h2 id="6-hall-model-ray-traced-directional-rirs">6. Hall model: ray-traced directional RIRs</h2>
+<p>Choose a hall and the app loads its geometry, materials, measured reverberation targets and a recommended seat; every field stays editable.</p>
+<ul>
+<li><strong>Halls:</strong> 98 concert halls and opera houses drawn from the plans, sections and data in Leo Beranek's <em>Concert Halls and Opera Houses</em> (for example Amsterdam Concertgebouw, Boston Symphony Hall and the Vienna Musikverein), plus a generic hall with stage and balconies and a simple box. The diagram shows the plan and long section with sources, listener and a critical-distance circle.</li>
+<li><strong>Targets and absorption:</strong> reverberation time per octave band (125 Hz–4 kHz). <em>Calibrate absorption</em> scales absorption per band to hit the targets; <em>Match the tail exactly</em> corrects the decay at the listener; <em>Air absorption above 4 kHz</em> depends on humidity.</li>
+<li><strong>Sources and listener:</strong> source position and height, how many stage sources to generate (2, 3, 5 or 7) and their spacing; listener position and ear height.</li>
+<li><strong>Simulation:</strong> rays per source, IR length, the image-source part (early reflections up to <em>max order</em>, default 3), panning sharpness, and <em>Seat dip &amp; grazing loss over audience</em>.</li>
+<li><strong>Ray-trace &amp; load into channels</strong> runs the model and loads the result. The table then shows reverberation times (target, materials only, simulated, late slope) and IACC, early and late, against measured values.</li>
+<li><strong>Export RIR WAV</strong> and <strong>Export meta info (.txt)</strong> save the set and a description of it (channel order, directions, outputs, model settings, reverberation times, IACC). <em>Folder</em> chooses where exports go.</li>
+</ul>
+<p><strong>Method:</strong> exact image sources for the early specular reflections (with visibility checks around the stage, risers, organ and balconies), plus stochastic ray tracing with per-material absorption and scattering and air absorption for everything later. The late part is noise shaped per octave band and direction by the ray-traced energy, then panned to your speaker directions. Geometry is made of flat surfaces, so curved and ornamental detail is represented by scattering.</p>
+<hr />
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Only two outputs in the list</td>
+<td>Set a multichannel layout for your interface in Audio MIDI Setup (<em>Configure Speakers</em>), then press <em>Start / restart engine</em>. Use Chrome.</td>
+</tr>
+<tr>
+<td>Device names don't show</td>
+<td>Press <em>Show device names</em> and allow Chrome to use the microphone; Chrome only reveals names after that permission.</td>
+</tr>
+<tr>
+<td>Dropouts or "audio renderer failed"</td>
+<td>Use the <em>Large</em> buffer, fewer stage sources, a shorter <em>Max IR length</em> or the shared late tail. For perfect playback, use the offline render.</td>
+</tr>
+<tr>
+<td>No surround sound</td>
+<td>Check <em>Mute surrounds</em>, <em>Surround level</em>, per-channel mutes and solos, and that RIRs are loaded (section 3 table).</td>
+</tr>
+<tr>
+<td>Surrounds sound muddy</td>
+<td>Lower the surround level, or turn on the dereverb in 2b with the <em>Surround</em> preset.</td>
+</tr>
+<tr>
+<td>A dereverbed track isn't ready</td>
+<td>Untick <em>Wait for it before playing</em> to start with the original feed, or use <em>Apply to whole list</em> ahead of time.</td>
+</tr>
+<tr>
+<td>Some features don't work inside another app's preview</td>
+<td>Open the app in Chrome from this website; some embedded previews block audio worklets, folder pickers and downloads.</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="credits">Credits</h2>
+<ul>
+<li><strong>Hall drawings and acoustical measures:</strong> Leo L. Beranek, <em>Concert Halls and Opera Houses: Music, Acoustics, and Architecture</em> (2nd ed., Springer, 2004).</li>
+<li><strong>HRTFs:</strong> MIT Media Lab KEMAR measurements (Gardner &amp; Martin, 1994), or your own from <a href="../hrtfbuilder/">HRTFbuilder</a>.</li>
+<li><strong>Dereverb:</strong> the Hall Reverb Reducer engine (late-reverb model after Habets).</li>
+<li><strong>Author:</strong> Justus Verhagen, with Claude Opus 5.5 · <a href="https://justusverhagen.com">justusverhagen.com</a></li>
+</ul>
+<p>Hall convolver Mega is an experimental tool, offered as is. Start with low volume when trying new settings.</p>
+</main>
+<footer><a href="index.html">HallconvolverMEGA</a> · <a href="https://justusverhagen.com">justusverhagen.com</a></footer>
+</body>
+</html>
