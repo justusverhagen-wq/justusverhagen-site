@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASIAirMulticammer help</title>
+<meta name="claude:search" content="Help and guide for ASIAirMulticammer, a Raspberry Pi program that runs extra ZWO astronomy cameras alongside a ZWO ASIAir, timing their exposures around the ASIAir's dithers. It covers parts, installation, nightly use, settings, focusers, filter wheels, photo-camera triggers, testing and how the ASIAir guider protocol works. A long documentation page with a dark-blue title band and tables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5fa,#070f26);--panel:light-dark(#fff,#0e1a3a);--ink:light-dark(#0b1f4b,#e6ebf7);--mute:light-dark(#55607a,#9aa6c4);--line:light-dark(#d7dceb,#22305a);--band:#0b1f4b;--acc:#e0115f;--link:light-dark(#1f5fd1,#8ab8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.15}
+a{color:var(--link)}code{overflow-wrap:anywhere;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:.92em}
+html{scroll-padding-top:20px}.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--band);color:#fff;padding:10px clamp(16px,2.5vw,28px);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:6px 24px}
+header h1{margin:0;font-size:clamp(22px,2.6vw,30px)}
+header p{margin:1px 0 0;color:#c9d3ee;font-size:14px}
+header nav{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+header nav a{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:4px 12px;font-weight:600;font-size:13px;min-height:30px;display:inline-flex;align-items:center}
+header nav a.pri{background:var(--acc);border-color:var(--acc)}
+header nav a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+main{max-width:860px;margin:0 auto;padding:12px clamp(16px,3vw,32px) 48px}
+main h2{font-size:clamp(24px,3vw,30px);margin:40px 0 10px;padding-top:12px;border-top:2px solid var(--line)}
+main h3{font-size:20px;margin:28px 0 8px}
+main hr{display:none}
+main table{border-collapse:collapse;width:100%;font-size:15px;background:var(--panel)}
+main th,main td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+main th{background:light-dark(#e8ecf6,#13224a)}
+main li{margin:4px 0}
+main strong{color:light-dark(#0b1f4b,#fff)}
+footer{text-align:center;color:var(--mute);font-size:14px;padding:24px 16px 40px}
+</style>
+<header>
+  <div><h1>ASIAirMulticammer help</h1><p>By Justus Verhagen (with Claude Opus 5.5)</p></div>
+  <nav><a class="pri" href="index.html">Open ASIAirMulticammer</a><a href="https://justusverhagen.com">justusverhagen.com</a></nav>
+</header>
+<main>
+<p>ASIAirMulticammer lets you image with <strong>two or more main cameras on one mount</strong>
+while a ZWO ASIAir runs the night. A Raspberry Pi drives the extra ZWO cameras
+(ASI533MC Pro, ASI2600MC Pro, any ZWO). It listens to the ASIAir's guider, starts
+a sub on each camera only when that sub can finish before the ASIAir's next
+dither, and drops any sub that a dither interrupts anyway. Each camera has its own
+exposure, gain, offset and cooling, and can have its own focuser (with autofocus),
+filter wheel and rotator. A photo camera such as a Fujifilm X-T5 can be fired in
+step too. You control it all from one web page on your Mac, iPad or phone.</p>
+<blockquote>
+<p><strong>Not made by or affiliated with ZWO.</strong> ASIAir and ASI are ZWO's trademarks,
+used here only to say what this works with. It only <em>listens</em> to the ASIAir's
+guider and never changes the ASIAir. Use at your own risk.</p>
+</blockquote>
+<p><strong>Download:</strong> <a href="asiairmulticammer.zip">asiairmulticammer.zip</a> (the folder you copy
+to the Pi). Source code: <a href="https://github.com/justusverhagen-wq/justusverhagen-site/tree/main/asiairmulticammer">GitHub</a>.</p>
+<h3 id="why-this-exists">Why this exists</h3>
+<ul>
+<li>The <strong>ASIAir app drives only one imaging camera</strong> (plus the guide camera).
+  Rooting the ASIAir doesn't change that: the limit is in ZWO's app.</li>
+<li><strong>Two ASIAirs on one mount</strong> work, but they can't talk to each other: when one
+  dithers, the other's sub is trailed and wasted.</li>
+<li><strong>NINA or INDI on a mini PC</strong> can run several cameras with synchronised dithers,
+  but then you leave the ASIAir app behind.</li>
+</ul>
+<p>ASIAirMulticammer keeps the ASIAir in charge (plate solving, guiding, dithering,
+meridian flips, its own camera) and makes the extra cameras follow it.</p>
+<h3 id="quick-start">Quick start</h3>
+<ol>
+<li>Get a Raspberry Pi 5 with a 5 A power supply (section 1).</li>
+<li>Write Raspberry Pi OS Lite to a card with the hostname <code>multicammer</code> (section 2).</li>
+<li>Copy the <code>multicammer</code> folder to the Pi and run <code>bash install.sh</code> (section 3).</li>
+<li>Open <strong>http://multicammer.local:8080</strong>, pick your ASIAir, press <strong>Start</strong>, then
+   start your ASIAir plan as usual (section 4).</li>
+</ol>
+<p>Several cameras, including identical ones: see section 11.</p>
+<hr />
+<h2 id="1-parts">1. Parts</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Raspberry Pi 5, 4 GB</td>
+<td>8 GB is fine too; more memory isn't needed</td>
+</tr>
+<tr>
+<td>Official Raspberry Pi active cooler</td>
+<td>the Pi 5 gets hot without it</td>
+</tr>
+<tr>
+<td>Case that fits the cooler</td>
+<td>e.g. the official Pi 5 case</td>
+</tr>
+<tr>
+<td>microSD card, 64 GB, A2 rated</td>
+<td>e.g. SanDisk Extreme. Holds the system and about a week of nights</td>
+</tr>
+<tr>
+<td>Power: 5 V / 5 A USB-C</td>
+<td>indoors: the official 27 W Pi 5 supply. At the scope: a 12 V to USB-C 5 V/5 A converter on your 12 V supply</td>
+</tr>
+<tr>
+<td>USB 3 cable, camera to Pi</td>
+<td>plug into one of the Pi's <strong>blue</strong> USB ports</td>
+</tr>
+</tbody>
+</table></div>
+<p>Why 5 A: the camera's 12 V input only runs the cooler. Its electronics still draw
+power over USB, and the Pi 5 only allows enough USB current with a full 5 A supply.</p>
+<p>Storage: an ASI2600MC Pro frame is about 52 MB. At 250 s subs that's about
+6 GB a night. The ASI533MC Pro is about a third of that.</p>
+<hr />
+<h2 id="2-prepare-the-sd-card-on-your-mac">2. Prepare the SD card (on your Mac)</h2>
+<ol>
+<li>Install <strong>Raspberry Pi Imager</strong> from raspberrypi.com/software.</li>
+<li>Choose device <strong>Raspberry Pi 5</strong>, OS <strong>Raspberry Pi OS Lite (64-bit)</strong>
+   (under "Raspberry Pi OS (other)"), and your SD card.</li>
+<li>When it offers <strong>OS customisation</strong>, choose <strong>Edit settings</strong>:
+   - Hostname: <code>multicammer</code>
+   - Username and password: pick your own (the examples below use <code>astro</code>)
+   - Wireless LAN: your WiFi name and password, and your country
+   - Locale: your time zone
+   - Services tab: <strong>Enable SSH</strong>, "use password authentication"</li>
+<li>Write the card, put it in the Pi, connect power. Give it 2-3 minutes on first boot.</li>
+</ol>
+<p>Tip: in your router's app or settings, reserve fixed addresses for the ASIAir and for
+<code>multicammer</code>, so the ASIAir's address (e.g. 192.168.1.50) never changes.</p>
+<hr />
+<h2 id="3-install-asiairmulticammer-from-your-macs-terminal">3. Install ASIAirMulticammer (from your Mac's Terminal)</h2>
+<p>Download <a href="asiairmulticammer.zip">asiairmulticammer.zip</a> and double-click it in your Downloads
+folder, which gives a <code>multicammer</code> folder. Then, with your own user name in place of
+<code>astro</code>:</p>
+<p><code>ping -c 3 multicammer.local
+scp -r ~/Downloads/multicammer astro@multicammer.local:~/
+ssh astro@multicammer.local</code></p>
+<p>Now you're typing on the Pi:</p>
+<p><code>cd multicammer
+bash install.sh
+sudo reboot</code></p>
+<p>The installer takes a few minutes. It installs ZWO's camera driver, sets Multicammer
+to start automatically at power-on, and shares the images folder with your Mac.
+The reboot is needed once, for a USB memory setting that big frames need.</p>
+<hr />
+<h2 id="4-use-it">4. Use it</h2>
+<p><strong>Control page:</strong> open <strong>http://multicammer.local:8080</strong> on your Mac or iPad
+(same WiFi as the Pi). Add it to your iPad home screen for one-tap access.</p>
+<p><strong>Each night:</strong>
+1. Power the ASIAir, the cameras' 12 V and the Pi.
+2. Open the control page. In the <strong>ASIAir</strong> card, pick which ASIAir this Pi follows
+   (e.g. RASA). Check the two pills: that ASIAir connected, and all cameras found
+   (e.g. "cameras: 2 of 2").
+3. Optional: press <strong>Cool now</strong> while you set up, so the sensors are cold by the
+   time the first frame starts.
+4. Set the <strong>Object</strong> name, then press <strong>Start</strong>.
+5. Start your ASIAir sequence as usual. The Pi follows it on its own, and stops by
+   itself when the ASIAir's plan has ended (below).</p>
+<p><strong>Cooling follows the night.</strong> The coolers only run after <strong>Start</strong> or <strong>Cool now</strong>.
+<strong>Stop</strong> switches them off and lets the sensors warm up slowly. Leaving the cameras
+plugged in during the day no longer keeps them cooling.</p>
+<p><strong>End of night, automatic.</strong> Once the ASIAir has guided since you pressed Start,
+Multicammer watches for it to stop guiding for good. If it goes <strong>30 minutes without
+guiding</strong>, or is switched off, Multicammer takes the night as over: it stops imaging and
+switches the coolers off, just like the ASIAir's own "Turn Off Cooling" at the end of
+a plan. Your mid-night pauses (meridian flip waits of 11–15 min, re-centring,
+autofocus) are well under 30 minutes, so they don't end the night. The Guider card's
+<strong>End of night</strong> row shows the count. Change the 30 in the shared settings (0 = never
+stop by itself). It never ends a night in which the ASIAir hasn't guided yet, so a
+slow start at dusk is safe.</p>
+<p><strong>Anti-dew heater.</strong> Cameras that have one (the ASI2600MC Pro does; the card says
+"not on this camera" otherwise) get a tick-box, on by default. When ticked, the heater
+stays on all the time, including after Stop and after the end of the night, until
+the camera loses 12 V.</p>
+<p><strong>Your ASIAirs.</strong> The ASIAir card keeps a list of your ASIAirs with nicknames
+(Askar, RASA, ...). Pick the one to follow from the dropdown. <strong>Search the network</strong>
+lists every ASIAir that's switched on, with <strong>Add</strong> buttons to name new ones.
+Multicammer learns each one's hardware (MAC) address the first time it connects. If the
+router later gives it a new IP, Multicammer notices that it can't connect, searches the
+network (a few seconds) and finds it at its new address by itself, which the log
+reports. It also notices if a <em>different</em> ASIAir now answers at the old address,
+and won't follow the wrong one. Reserving the addresses in your router (in the TP-Link Deco app: More &gt;
+Advanced &gt; Address Reservation) is still a good idea.</p>
+<p>The page shows the guider and dither timing, then a card per camera: what it's
+waiting for (cooling, settle wait, window open, next dither), its temperature and
+cooler power, a preview of its last frame and its settings. A log is at the bottom.</p>
+<p>If the Pi loses power mid-night, it comes back up and resumes on its own: the
+Start/Stop state is remembered.</p>
+<p><strong>Test shot:</strong> each camera card has a <strong>Take test shot</strong> button with its own exposure
+(2 s by default). It takes one frame straight away, whatever the ASIAir is doing and
+whether or not you've pressed Start, with that card's gain and offset. It's saved in a
+<code>test</code> subfolder of that camera's folder (<code>date/object/label/test/</code>), named <code>..._Test_...</code>
+and marked <code>IMAGETYP = Test</code>, so you can check folders, file names, headers and the
+preview without test frames ending up among your lights. Stop cancels a running one.</p>
+<p><strong>Get your images:</strong> in Finder, Go &gt; Connect to Server, enter
+<code>smb://multicammer.local/multicammer</code>, choose Guest. Frames are in
+<code>date/object/camera-label/</code> folders as FITS, with exposure, gain, offset,
+temperature, Bayer pattern (RGGB), camera label and serial number in the headers,
+ready for stacking.</p>
+<p><strong>Names and times.</strong> File names carry the <strong>Pi's local time</strong> at the start of the
+sub, e.g. <code>M31_rasa_Light_L_300s_g100_-10C_20261216-224013.fits</code>. The FITS header
+keeps the UTC time (DATE-OBS), which stacking programs expect. The <strong>date folder is
+the night's date</strong>: everything from noon to noon the next day goes in the evening's
+folder, so a night doesn't split at midnight. The Guider card shows the <strong>Pi clock</strong>.
+If its time zone is wrong, set it once on the Pi:</p>
+<p><code>sudo timedatectl set-timezone America/New_York</code></p>
+<p><strong>Histogram.</strong> Under each preview: the last frame's histogram (red, green and blue
+for a colour camera; log scale), with the median, mean and maximum, and how much is
+saturated. <strong>Zoom</strong> shows the range that holds the sky and the fainter stars. The
+sky peak should sit clear of the left edge (raise the offset if it touches 0).</p>
+<hr />
+<h2 id="5-settings-that-matter">5. Settings that matter</h2>
+<p>Shared settings (one set for all cameras):</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>What to put</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Object</td>
+<td>the target; used in folder and file names</td>
+</tr>
+<tr>
+<td>Night is over after no guiding for</td>
+<td>30 min (see "End of night" above); 0 = never stop by itself</td>
+</tr>
+<tr>
+<td>ASIAir exposure</td>
+<td>your ASIAir light exposure, e.g. 300</td>
+</tr>
+<tr>
+<td>ASIAir dithers every N frames</td>
+<td>as set in the ASIAir (e.g. every frame: 1)</td>
+</tr>
+<tr>
+<td>Settle wait</td>
+<td>how long to wait after a dither when only lock jumps are known (45 s covers your logged settles)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each camera's own settings, on its card. Change any of them, then press <strong>Update camera</strong>
+(the button lights up when there's something to update). It takes effect at once, also
+mid-night; if a sub is running, from the end of that sub (a sub is never changed halfway).</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>What to put</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Label</td>
+<td>a short name like <code>left</code> or <code>533</code>: used for its folder and file names</td>
+</tr>
+<tr>
+<td>Which camera</td>
+<td>filled in for you with the camera's serial (section 11)</td>
+</tr>
+<tr>
+<td>Exposure</td>
+<td>this camera's sub. The card tells you how many fit per dither window</td>
+</tr>
+<tr>
+<td>Gain, Offset</td>
+<td>as for your darks</td>
+</tr>
+<tr>
+<td>Cooler target</td>
+<td>the sensor temperature for your darks. The first sub waits until the sensor is within 1 °C of it (up to 15 min)</td>
+</tr>
+<tr>
+<td>Use the cooler</td>
+<td>untick for an uncooled camera or a warm-weather test. Ticked, it runs only after Start or Cool now</td>
+</tr>
+<tr>
+<td>Anti-dew heater</td>
+<td>on by default; stays on all the time when ticked</td>
+</tr>
+<tr>
+<td>Use this camera</td>
+<td>untick to pause one camera while the others keep going</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Cooling takes a few minutes.</strong> ZWO's cooler ramps its power up gradually (on the
+ASI533MC Pro: 0 to 6% and 15.2 to 14.6 °C in the first 30 s), so going from room
+temperature to −10 °C takes several minutes. Multicammer holds the first sub until
+the sensor is within 1 °C of the target, so early frames still match your darks.
+If the target can't be reached on a warm night, it starts anyway after 15 minutes
+and the page says so. Change the target mid-night and it waits again. In
+<code>config.json</code>: <code>wait_for_cooling</code>, <code>cooling_tolerance_c</code>, <code>cooling_timeout_min</code>.</p>
+<p>How long a sub can be with a 300 s ASIAir exposure:
+- <strong>Lock-only mode</strong> (before ZWO's settle events are known): about <strong>250 s</strong>.
+- <strong>Event mode</strong> (after the clear-night capture): about <strong>290 s</strong>.</p>
+<p>A camera's exposure doesn't have to match the ASIAir's: several shorter subs per
+window work too (e.g. 2 x 120 s), and each camera can use a different length.</p>
+<hr />
+<h2 id="6-how-it-decides-safety-rules">6. How it decides (safety rules)</h2>
+<ul>
+<li><strong>Starts a sub</strong> only while the ASIAir is guiding, after the master has
+  resumed from a dither, and only if the sub will end before the next dither.</li>
+<li><strong>Aborts and drops a sub</strong> if a dither happens during it, or if the ASIAir
+  stops guiding on purpose (re-centre, meridian flip, autofocus, end of night),
+  because the mount may move.</li>
+<li><strong>Keeps exposing</strong> if the guide star is lost and the ASIAir re-selects one:
+  the ASIAir keeps exposing too, and the mount isn't slewing.</li>
+<li>Learns ZWO's settle events by itself: the first time it sees the master resume
+  with a settle event, it switches from lock-only timing to event timing.</li>
+</ul>
+<p>These rules come from logged ASIAir sessions: dithers moved the guide lock
+0.6-6.8 px, a new guide star moves it hundreds of px, and successful settles took
+10-50 s.</p>
+<hr />
+<h2 id="7-the-asiairs-settle-events">7. The ASIAir's settle events</h2>
+<p>Multicammer works out ZWO's settle events by itself: the first time it sees the
+master resume with a settle event (<code>SettleDone</code> by default), it switches from
+lock-only timing to the tighter event timing, and the log says so. If your ASIAir
+uses other names (the live helper in section 10B shows them), put them in two lines
+of <code>~/multicammer/config.json</code> on the Pi, <code>dither_begin_events</code> and
+<code>resume_events</code>, then:</p>
+<p><code>sudo systemctl restart multicammer</code></p>
+<hr />
+<h2 id="8-updating-and-troubleshooting">8. Updating and troubleshooting</h2>
+<p><strong>Install a new version:</strong> copy the new <code>multicammer.py</code> over the old one, then
+<code>sudo systemctl restart multicammer</code>.</p>
+<p><strong>Watch the log live:</strong> <code>ssh astro@multicammer.local</code>, then <code>journalctl -u multicammer -f</code>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Page won't open</td>
+<td>Pi powered and on the same WiFi? Try <code>ping multicammer.local</code></td>
+</tr>
+<tr>
+<td>"camera: not found"</td>
+<td>USB cable in a blue port; on the Pi run <code>lsusb \| grep 03c3</code> (ZWO devices show up)</td>
+</tr>
+<tr>
+<td>"camera with serial … not connected"</td>
+<td>that camera is unplugged, or another camera slot has it (see Connected cameras)</td>
+</tr>
+<tr>
+<td>A camera on the wrong scope</td>
+<td>swap the two cards' "Which camera" serials (section 11)</td>
+</tr>
+<tr>
+<td>"ASIAir: not connected"</td>
+<td>ASIAir switched on and on the same network? Press <strong>Search the network</strong> in the ASIAir card: it shows where it is now. A brand-new entry has no hardware address yet, so Multicammer can only find it by itself after one successful connection</td>
+</tr>
+<tr>
+<td>Waits forever for "first dither"</td>
+<td>Normal right after Start: it learns the master's timing from the first dither</td>
+</tr>
+<tr>
+<td>Every sub aborted</td>
+<td>Exposure too long for the window: lower it to what the page suggests</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Try it without a camera</strong> (any Mac or Pi): <code>python3 multicammer.py --simulate-camera 2</code>
+(two identical simulated cameras).</p>
+<p><strong>List the connected cameras and their serials:</strong> stop the service
+(<code>sudo systemctl stop multicammer</code>), then <code>venv/bin/python multicammer.py --list-cameras</code>,
+then <code>sudo systemctl start multicammer</code>.</p>
+<hr />
+<h2 id="9-test-the-camera-on-your-mac-first-no-pi-needed">9. Test the camera on your Mac first (no Pi needed)</h2>
+<p>This runs Multicammer's own camera code against your real ASI533MC Pro or
+ASI2600MC Pro: connect, gain/offset, temperature, a 2 s exposure, an aborted
+exposure, and saving a FITS plus preview. Plug the camera into the Mac by USB and
+close any other ZWO software (ASIStudio) so it doesn't hold the camera.</p>
+<p>You need <strong>Homebrew</strong> (check with <code>brew --version</code>; if it's missing, install it
+from brew.sh). ZWO's Mac driver relies on a USB library, libusb, that Homebrew
+provides.</p>
+<p><strong>One-time setup</strong>, in Terminal:</p>
+<p><code>cd ~/Downloads/multicammer
+curl -fsSL https://raw.githubusercontent.com/indilib/indi-3rdparty/master/libasi/mac_arm64/libASICamera2.bin -o libASICamera2.dylib
+python3 -m venv venv-mac
+venv-mac/bin/pip install zwoasi numpy astropy pillow
+brew install libusb
+install_name_tool -add_rpath "$(brew --prefix libusb)/lib" libASICamera2.dylib
+codesign --force -s - libASICamera2.dylib</code></p>
+<p>What these do:
+- <code>curl</code> downloads ZWO's camera driver for Apple Silicon Macs (on an Intel Mac,
+  use <code>mac_x64</code> instead of <code>mac_arm64</code>).
+- <code>python3 -m venv</code> and <code>pip install</code> make a private Python environment with the
+  libraries the test needs. If macOS offers to install developer tools when you
+  type <code>python3</code>, click Install and run the line again.
+- <code>brew install libusb</code> installs the USB library the driver needs.
+- <code>install_name_tool</code> tells the driver where Homebrew keeps libusb. Without it
+  you get <code>Library not loaded: @rpath/libusb-1.0.0.dylib</code>.
+- <code>codesign</code> re-signs the driver: Apple Silicon won't load a library that was
+  changed without a fresh signature. The warning about an invalid signature
+  from the previous line is expected; this fixes it.</p>
+<p><strong>Run the test</strong> (camera on USB, ASIStudio closed):</p>
+<p><code>venv-mac/bin/python camera_test.py</code></p>
+<p>Each step prints PASS or FAIL, and you can open <code>camera_test.jpg</code> to see the
+frame. It starts by listing every connected camera with its serial number; with
+more than one camera plugged in, add <code>--index 1</code> to test the second one. Expect the 2 s exposure to take about 2.6 s: the extra is the download
+over USB.</p>
+<p><strong>Test the cooler too</strong> (camera's 12 V connected):</p>
+<p><code>venv-mac/bin/python camera_test.py --cool</code></p>
+<p>It switches the cooler on with a target 5 °C below the current reading, watches
+for a minute and checks that the sensor cools.</p>
+<p><strong>Tested</strong> on 2026-12-13 with an ASI533MC Pro on an Apple Silicon Mac: connect,
+gain/offset, exposure, abort and saving all passed, and the cooler drew power and
+cooled the sensor. Two things it showed:
+- Right after connecting, the camera reports the sensor at exactly 0.0 °C, until
+  it has measured. Both the test and Multicammer treat that first 0.0 as "not
+  measured yet"; later readings are real.
+- The cooler ramps slowly (see section 5), so the cooler test only checks that
+  the cooler draws power and the sensor cools by at least 0.5 °C in a minute.
+  If the sensor was already cold (Multicammer was cooling it) it first warms up
+  towards the new target; the test also passes once it turns round and falls.</p>
+<p>On the Pi, the same test is
+<code>venv/bin/python camera_test.py --lib /usr/local/lib/libASICamera2.so</code>
+(no Homebrew steps needed there: the installer handles libusb).</p>
+<hr />
+<h2 id="10-testing-without-the-sky">10. Testing without the sky</h2>
+<h3 id="a-simulated-asiair-your-real-camera-on-the-mac-no-pi-no-asiair">A. Simulated ASIAir + your real camera, on the Mac (no Pi, no ASIAir)</h3>
+<p><code>asiair_sim.py</code> pretends to be the ASIAir's guider. It speaks the same language
+on port 4400 (including hanging up after 15 s of silence) and plays a night
+compressed into minutes: 30 s master exposures, a dither after each, settles of
+5-15 s, a lost guide star every 4th exposure and a deliberate stop to "re-centre"
+every 6th. Multicammer follows it with your real camera.</p>
+<p>Setup: do the one-time setup from section 9 in this folder (driver, Python
+environment, libusb), with the camera on USB and its 12 V connected.</p>
+<p>Terminal window 1, the simulator:
+<code>cd ~/Downloads/multicammer
+venv-mac/bin/python asiair_sim.py</code></p>
+<p>Terminal window 2 (Cmd+N), Multicammer with the test settings:
+<code>cd ~/Downloads/multicammer
+venv-mac/bin/python multicammer.py --config test_config.json</code></p>
+<p>Open <strong>http://localhost:8080</strong> in a browser and watch it work. <code>test_config.json</code>
+keeps your real settings untouched; it uses 12 s subs, a cooler target of 10 °C
+(stops waiting after 3 minutes) and saves frames to <code>test_images</code>.</p>
+<p>What you should see:
+- the page waits for the cooler, then for the first dither
+- each sub starts after the simulator's "SettleDone" and ends before its next DITHER
+- through "GUIDE STAR LOST" it keeps exposing
+- at "STOP GUIDING ON PURPOSE" no sub is running (or the running one is aborted)</p>
+<p>To test lock-only mode, stop both (Ctrl+C) and start the simulator with
+<code>--no-events</code>, then Multicammer again. Each time Multicammer starts it forgets which
+mode it learned. Press <strong>Stop</strong> on the page afterwards to switch the cooler off.</p>
+<p>Add <code>--end-after 3</code> to the simulator to rehearse the end of the night: after three
+exposures it stops guiding for good. Set "Night is over after" to 0.5 min for the
+test, and Multicammer stops and switches the cooler off about half a minute later.</p>
+<h3 id="b-your-real-asiair-guiding-on-a-star-on-a-monitor-finds-zwos-event-names">B. Your real ASIAir, guiding on a star on a monitor (finds ZWO's event names)</h3>
+<p>This replaces the clear-night capture. You need: the mount connected to the
+ASIAir, the guide camera with a guide scope (or a camera lens) that can focus
+at room distance, and a monitor or laptop 5-10 m away in a dark room.</p>
+<ol>
+<li>Open <strong>artificial_star.html</strong> (in this folder, or online at justusverhagen.com/asiairmulticammer/artificial_star.html) on the
+   monitor. Press <strong>F</strong> for full screen and <strong>H</strong> to hide the controls.</li>
+<li>Aim the guide camera at the star and focus it in the ASIAir's guide view.
+   A 120 mm guide scope needs about 2.5 mm more focuser travel at 6 m than for
+   the sky; longer guide scopes need more distance or a camera lens. Lower the
+   brightness if the star saturates.</li>
+<li><strong>Turn tracking off</strong> in the ASIAir's mount settings. A tracking mount sweeps
+   the guide camera off a fixed dot at about 15"/s, faster than guiding can
+   correct. With tracking off, the guide pulses move the mount around the dot,
+   so calibration, guiding and dithers work normally.</li>
+<li>Calibrate and start guiding from the guide page.</li>
+<li>On the Mac (same WiFi as the ASIAir): <code>python3 asiair_live.py</code> and open the
+   page it shows.</li>
+<li>Make the ASIAir dither. Try the button first:
+   - <strong>Dither now</strong> on the live page (amount in guide pixels, default 3). Click
+     once to arm it, again to send. It asks the guider to dither the way NINA
+     does, so no main camera, Autorun or plate solving is involved. The helper's
+     own lines show the guider's answer. If it says the command isn't known,
+     ZWO doesn't support it: use the Autorun instead.
+   - <strong>Autorun</strong> (not a Plan, since Plans re-centre and plate solve regardless):
+     main camera covered, 10-20 s exposures, dither every frame, auto-focus,
+     auto-centre and meridian flip off. Autorun doesn't start guiding by itself,
+     so have guiding running first.</li>
+<li>After 3-4 dithers press <strong>Copy summary</strong> on the live page. It lists ZWO's real
+   names for "dither started" and "master resumed", which go into <code>config.json</code>
+   if they differ from the defaults (section 7).</li>
+</ol>
+<p>If the ASIAir switches tracking back on when the Autorun starts, the star will
+slide out of the guide box. Then use the star page's <strong>drift</strong>: set the speed to
+the "full sidereal drift" value it shows (or a bit less), and turn the direction
+until the star stays put in the guide view. Guiding corrects the remainder.</p>
+<p>Optional: run Multicammer against the real ASIAir at the same time. Copy
+<code>test_config.json</code> to <code>real_test.json</code>, set <code>asiair_ip</code> to your ASIAir's address
+(see your router's app) and <code>master_exposure_s</code> to the Autorun exposure, then
+<code>venv-mac/bin/python multicammer.py --config real_test.json</code>.</p>
+<hr />
+<h2 id="11-several-cameras-on-one-pi">11. Several cameras on one Pi</h2>
+<p>Multicammer drives every camera from one program: one connection to the ASIAir, one
+dither timing, a card per camera on the page, and a folder per camera.</p>
+<p><strong>Adding a camera:</strong> plug it in (USB into the Pi's other <strong>blue</strong> port, 12 V to the
+camera), then on the page press <strong>Add a camera slot</strong>. A new card appears; give it
+a label, exposure, gain, offset and cooler target, and press <strong>Update camera</strong>.</p>
+<p><strong>Removing a camera:</strong> press <strong>Remove</strong> at the top right of its card. Its settings are
+deleted; if a camera is connected to that slot, Multicammer stops any sub, switches its
+cooler off and lets it go. The last card can't be removed: untick <strong>Use this camera</strong>
+to pause it instead. A card with an empty "Which camera" takes any free camera, so
+remove spare cards you don't need.</p>
+<p><strong>How Multicammer tells cameras apart.</strong> Every ZWO USB 3 camera has a serial number
+built in (16 characters, e.g. <code>1a2b3c4d5e6f7a8b</code>). The <strong>Connected cameras</strong> table
+on the page lists each camera's model and serial, and which card uses it. A card's
+<strong>Which camera</strong> field can hold:</p>
+<ul>
+<li>nothing: the card takes the first free camera,</li>
+<li>a model, e.g. <code>2600</code>: the first free camera with that in its name,</li>
+<li>a serial: exactly that camera.</li>
+</ul>
+<p>The first time a card gets a camera, Multicammer saves that camera's serial into the
+card's <strong>Which camera</strong>. From then on each card always gets the same physical
+camera, whichever USB port it's in and whatever order the Pi finds the cameras in
+after a reboot.</p>
+<p><strong>Two identical cameras</strong> (e.g. two ASI2600MC Pro) report the same model, so only
+the serial tells them apart. Set them up like this, once:</p>
+<ol>
+<li>Plug in only the camera on the first scope. Add or use a card for it, label it
+   (e.g. <code>left</code>) and let it connect: its serial is saved into the card.</li>
+<li>Plug in the second camera, press <strong>Add a camera slot</strong>, label it (<code>right</code>).
+   It takes the only free camera and saves that serial.</li>
+</ol>
+<p>If both were plugged in from the start, Multicammer still gives each card a different
+camera and saves the serials, but it can't know which scope is which; the card
+shows a note saying so. Take a quick look at the previews (or cover one scope),
+and if they're the wrong way round, swap them: copy each serial from the
+Connected cameras table (click a serial to copy it) into the other card's
+<strong>Which camera</strong>, and save both cards. Each card lets go of its camera and picks
+up the other one within about 10 seconds.</p>
+<p><strong>Power.</strong> Each camera's electronics run from the Pi's USB even with 12 V on the
+camera (12 V only runs the cooler). With the official 5 A supply the Pi gives USB
+devices 1.6 A in total, which should cover two cameras. If the Pi warns about USB
+power, or a camera drops out under load, use a <strong>powered USB 3 hub</strong>.</p>
+<p><strong>Mounting.</strong> Only the ASIAir's guide scope is guided: the extra scopes must be
+rigidly fixed to the main one, or slow flex between them shows up as drift in
+their frames. Check the mount's payload with everything on it.</p>
+<p>Tested in simulation with two identical cameras taking 12 s and 5 s subs: each got
+its own camera, both fitted their subs between the same dithers, the cards kept
+their cameras when the Pi found them in the opposite order, and swapping serials
+on the page swapped the cameras.</p>
+<hr />
+<h2 id="12-focusers-autofocus-filter-wheels-and-rotators">12. Focusers, autofocus, filter wheels and rotators</h2>
+<p>Each astro-camera card has three fold-out sections under its settings: <strong>Focuser and
+autofocus</strong>, <strong>Filter wheel</strong> and <strong>Rotator</strong>. Pick the device from the list, press
+<strong>Update camera</strong>, and its status appears on the card.</p>
+<p><strong>Which devices.</strong> ZWO's own EAF focuser, EFW filter wheels (5, 7 and 8 position)
+and CAA rotator run through ZWO's drivers, like the cameras. With two of the same,
+the card pins itself to the serial number of the one it gets, just as cameras do.
+Other brands run through <strong>INDI</strong>, the open driver system KStars/Ekos uses on Linux.
+install.sh installs it, and the list then offers about 45 focusers (Pegasus, PrimaLuce
+Esatto/Sesto Senso, MoonLite, Deep Sky Dad, Baader SteelDrive, the open-source
+myFocuserPro2, and more), filter wheels (QHY, Xagyl, Optec, Quantum and others)
+and rotators (Pegasus Falcon, Pyxis and others). For a device on a serial port,
+pick its port from the list (the <code>/dev/serial/by-id/...</code> names stay the same
+whichever USB socket you use). NINA's ASCOM drivers are Windows-only. A device that
+only has an ASCOM driver won't work on the Pi.</p>
+<p>First test, for the ZWO ones (stop Multicammer so it isn't using them):</p>
+<p><code>sudo systemctl stop multicammer
+cd multicammer
+venv/bin/python accessory_test.py
+sudo systemctl start multicammer</code></p>
+<p>It lists each EAF / EFW / CAA with its serial, reads the EAF's position and
+temperature, moves it out 200 steps and back, and turns the wheel to slot 2 and back.</p>
+<p><strong>Focuser position.</strong> The card counts the focuser's position from your own zero:
+<strong>Set zero here</strong> calls the current position 0 (the focuser doesn't move), and
+<strong>Go to</strong> moves to a position on that count, e.g. <code>0</code> to come back, <code>-200</code> to go 200
+steps in. The focuser's own step count stays alongside (the EAF keeps it itself, 0 to
+its maximum, so there's room on both sides for autofocus). Light frames carry both
+in their headers: FOCUSPOS (the focuser's count) and FOCUSREL (from your zero).</p>
+<p><strong>Autofocus.</strong> <strong>Run autofocus now</strong> works at any time. It's done between subs, never
+during one. Multicammer steps the focuser through a row of positions centred on where
+it is now (<strong>Points</strong>, <strong>Step between points</strong>), takes a short frame at each, measures
+the stars' half-flux radius (HFR), and fits the V-curve to find the best position,
+also between the points it sampled. If the best focus turns out to be beyond one end
+of the row, it adds points that way. The card shows the curve and the result. If it
+fails (clouds, too few stars, no clear V), the focuser goes back where it started.</p>
+<p>It works in two passes: a coarse row, then a fine row (steps a third as big) around
+the best of the coarse one. A pass uses the V-curve fit when the curve is clean, and
+otherwise the lowest point it measured, so a noisy curve still gets close instead of
+giving up. A check frame at the end confirms the stars really are smaller there. On
+the chart, blue dots are the coarse pass and yellow the fine one.</p>
+<p><strong>In wind or bad seeing</strong>, the star sizes jump from frame to frame. Longer frames
+(5–10 s) average that out, and <strong>Frames per point</strong> = 2 or 3 takes the median of
+several frames at each point (it takes 2–3 times longer).</p>
+<p>Setting it up: on the first clear night, press <strong>Run autofocus now</strong> and look at the
+curve. A good row has the ends 3–5 times the HFR of the middle. If the V is too
+shallow, increase the step; if the ends are huge blobs, reduce it. <strong>Backlash
+compensation</strong> makes every move finish moving outward. Use it if your focuser has
+slack, or set the backlash in the EAF itself and leave this at 0.</p>
+<p>With <strong>Autofocus by itself</strong> ticked, it refocuses while imaging:</p>
+<ul>
+<li><strong>at Start</strong>,</li>
+<li><strong>after the meridian flip</strong>: when guiding comes back after a pause of at least
+  8 minutes (shared setting; your flip waits were 11–15 minutes, while re-centring
+  and the ASIAir's own autofocus are shorter),</li>
+<li><strong>after a temperature change</strong> of 1.5 °C (adjustable) since the last focus, read
+  from the focuser's temperature probe (the EAF has one; the camera's sensor
+  temperature is useless for this because it's cooled).</li>
+</ul>
+<p>An automatic run waits until the ASIAir is guiding. If the ASIAir stops guiding
+during the run (the mount may move), the run stops, the focuser goes back, and the
+run tries again once guiding is back. A dither during an autofocus frame just
+repeats that frame. Each light frame records the focuser position and temperature
+in its header (FOCUSPOS, FOCTEMP).</p>
+<p><strong>Filter wheel.</strong> Set the <strong>filter names</strong> in slot order (ZWO wheels don't store
+them; INDI wheels supply their own). <strong>Filter plan</strong> cycles filters: <code>L:4, R:2, G:2,
+B:2</code> takes four L subs, then two each of R, G and B, and repeats. Only completed subs
+count, so a sub cut short by a dither is taken again with the same filter. The wheel
+turns right after a sub, and the plan starts over at each Start. Leave the plan empty
+to stay on the current filter (choose one with <strong>Move to this filter</strong>).</p>
+<p>Each filter gets its own folder (<code>date/object/camera/R/</code>) and its name in the file
+name and the FILTER header, as stacking programs expect. <strong>Focus offsets</strong> shift the
+focuser for each filter relative to the autofocus filter: <code>R:15, G:10, B:25</code> moves 15
+steps out for R. Autofocus always runs with the <strong>autofocus filter</strong> (default: the
+first in the plan), and the offsets apply from there.</p>
+<p><strong>Rotator.</strong> Enter the <strong>angle</strong> and press Update camera. It turns there between subs
+and holds the next sub until it's done. Leave it empty to leave the rotator alone.</p>
+<hr />
+<h2 id="13-photo-cameras-fujifilm-canon-nikon">13. Photo cameras (Fujifilm, Canon, Nikon...)</h2>
+<p>A photo camera on its own tripod or a second mount can be fired in step with the
+dithers too. It isn't connected to the Pi by USB. Only its wired-remote socket is,
+through a small isolating circuit. <strong>Add a photo camera</strong> adds a card for it: set the
+camera to <strong>Bulb</strong>, and Multicammer holds the shutter open for the card's exposure
+inside each dither window, exactly as for the astro cameras. If a dither comes
+during a frame, it lets go of the shutter early. The camera then saves a short frame,
+which frames.csv marks as cut short so you can delete it.</p>
+<p><strong>It's not a 5 V signal.</strong> A camera's remote socket isn't driven with a voltage.
+The camera itself holds its shutter and focus contacts at about 2–3 V, and a remote
+release just <strong>connects them to the camera's ground</strong>. So the Pi must never be wired
+to the socket directly: it switches the contacts through <strong>optocouplers</strong> (an LED and
+a light-sensitive transistor in one chip), so the camera and the Pi aren't electrically
+connected at all.</p>
+<p><strong>Parts</strong> (a few dollars):
+- a 2-channel optocoupler board with PC817 chips (sold for Arduino/Raspberry Pi), or
+  two PC817 / 4N25 chips with two 330 Ω resistors,
+- a remote-release cable for your camera that you can cut open. For the <strong>Fujifilm X-T5</strong>:
+  any 2.5 mm stereo (3-contact) plug cable, as used by Fuji's RR-100,
+- 3 jumper wires to the Pi's pins.</p>
+<p><strong>Wiring</strong> (Pi pin numbers are the physical pins on the 40-pin header):</p>
+<p>```
+Pi pin 11 (GPIO 17) --330 Ω--&gt; optocoupler 1 LED (+) ; LED (-) --&gt; Pi pin 9 (GND)
+Pi pin 13 (GPIO 27) --330 Ω--&gt; optocoupler 2 LED (+) ; LED (-) --&gt; Pi pin 14 (GND)</p>
+<p>optocoupler 1 transistor: collector --&gt; SHUTTER wire,  emitter --&gt; camera GROUND wire
+optocoupler 2 transistor: collector --&gt; FOCUS wire,    emitter --&gt; camera GROUND wire
+```</p>
+<p>(Ready-made boards have the resistors on board: wire GPIO 17 / 27 to their inputs IN1
+and IN2, Pi ground to their GND, and the camera wires to the output pairs.)</p>
+<p>On the 2.5 mm plug used by the X-T5 (and Canon's E3 socket) the usual layout is
+<strong>tip = shutter, ring = focus, sleeve = ground</strong>. Check with a multimeter, camera
+on: the tip and ring each read about 3 V against the sleeve. The collector goes to
+the wire with the voltage. If the camera doesn't fire, swap the collector and emitter
+of that channel.</p>
+<p>Brands: <strong>Fujifilm</strong> X-T5 and most X/GFX bodies have the 2.5 mm socket (some smaller
+bodies take a 2.5-to-3.5 mm adapter). <strong>Canon</strong>: 2.5 mm E3, or the 3-pin N3 socket
+through an N3 cable. <strong>Nikon</strong>: the MC-DC2 or 10-pin socket through a cut-off cable
+for it. <strong>Sony</strong>: many newer bodies only take USB or Bluetooth remotes, which this
+can't drive.</p>
+<p><strong>On the card:</strong> exposure (Bulb), the time the camera needs to <strong>write a frame</strong>
+(Multicammer waits that long before the next one), and the GPIO numbers (17 and 27
+above; -1 if you don't wire the focus line). <strong>Fire test shot</strong> fires it once. Turn
+off the camera's long-exposure noise reduction, or it spends as long again on a dark
+frame after each shot (or set the write time to cover it). Each frame is logged in
+<code>date/object/label/frames.csv</code> with its start time, so set the camera's clock to
+match the Pi to pair the files up later.</p>
+<p>Tested in simulation: a camera with a simulated focuser and filter wheel autofocused
+at Start, refocused after a 0.5 °C drop and after a simulated flip, cycled L, L, R
+with a focus offset for R and put each filter in its own folder. A photo camera on
+simulated GPIO fired in the same dither windows. INDI's own focuser, filter wheel and
+rotator simulators connected and moved through the INDI path. ZWO's EAF/EFW/CAA
+drivers could not be run here, so <code>accessory_test.py</code> on the Pi is their first test.</p>
+<hr />
+<h2 id="14-how-it-talks-to-the-asiair-zwo-notes">14. How it talks to the ASIAir (ZWO notes)</h2>
+<p>The ASIAir runs ZWO's own guider (it introduces itself as <code>"ASI AIR guider"</code>),
+which speaks a PHD2-style JSON dialect on <strong>TCP port 4400</strong>, one JSON message per
+line. What was found by probing it:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Request</th>
+<th>ASIAir's answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test_connection</code></td>
+<td>works: ZWO's own keep-alive. The ASIAir <strong>hangs up on a client that stays silent for about 15 s</strong>, so Multicammer sends it every few seconds</td>
+</tr>
+<tr>
+<td><code>get_app_state</code></td>
+<td>works: <code>Stopped</code>, <code>Guiding</code>, and so on</td>
+</tr>
+<tr>
+<td><code>get_lock_position</code></td>
+<td>works: where the guide star is held. A jump of a few pixels is a dither; hundreds of pixels is a new guide star</td>
+</tr>
+<tr>
+<td><code>get_pixel_scale</code>, <code>get_exposure</code>, <code>get_connected</code>, <code>get_paused</code>, <code>get_calibrated</code></td>
+<td>work</td>
+</tr>
+<tr>
+<td><code>get_settling</code>, <code>get_profile</code>, <code>get_cooler_status</code> and many other PHD2 requests</td>
+<td>"method not found"</td>
+</tr>
+</tbody>
+</table></div>
+<p>So Multicammer finds dithers two ways: from the settle events, once it has seen
+them (section 7), and always from jumps of the lock position (the "lock-only" mode).
+It only asks questions and never sends a command that changes the guider, except
+the optional <strong>Dither now</strong> button of the test helper in section 10B.</p>
+<p>Other ZWO details worth knowing:</p>
+<ul>
+<li><strong>Camera power.</strong> The camera's 12 V input only runs the cooler; its electronics
+  draw power over USB. A weak Pi supply makes cameras, the EAF or the EFW drop
+  out at random. Use the 5 A supply, and a powered USB 3 hub for more devices.</li>
+<li><strong>Cameras are told apart by serial number</strong>, which ZWO's camera library gives
+  (Multicammer reads it directly, because the common Python wrapper doesn't). The
+  library wants the camera's own ID number rather than its place in the list.</li>
+<li><strong>The first temperature reading</strong> after connecting is exactly 0.0 °C, before the
+  sensor has measured. Multicammer ignores it.</li>
+<li><strong>The cooler ramps up slowly</strong> (a few % of power per minute at first), so allow
+  several minutes to reach −10 °C, or press <strong>Cool now</strong> while you set up.</li>
+<li><strong>ZWO's EAF, EFW and CAA libraries</strong> on Linux need the system's <code>libudev</code> loaded
+  first; Multicammer does that for you.</li>
+<li>The ZWO drivers come from the <a href="https://github.com/indilib/indi-3rdparty">indi-3rdparty</a>
+  project's copies of ZWO's SDK; <code>install.sh</code> downloads them, so nothing of ZWO's
+  is included here.</li>
+</ul>
+<hr />
+<h2 id="15-credits">15. Credits</h2>
+<ul>
+<li>Written by Justus Verhagen with Claude Opus 5.5.</li>
+<li>ZWO for the ASI camera, EAF, EFW and CAA SDKs, and the INDI project for its
+  drivers and packaging of them.</li>
+<li>The guider protocol follows PHD2's event server, which ZWO's guider imitates.</li>
+<li>More apps: <a href="https://justusverhagen.com">justusverhagen.com</a>.</li>
+</ul>
+</main>
+<footer><a href="index.html">ASIAirMulticammer</a> · <a href="https://justusverhagen.com">justusverhagen.com</a></footer>
+</body>
+</html>
